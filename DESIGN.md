@@ -132,3 +132,8 @@ The owner found the back office clean but colorless. The page was 98% neutral wi
 - Editor `/cars/new` and `/cars/:id`: the car, then the price with a live line showing what a customer sees per day and with a driver (I-11), a short description, and one switch for being offered on the storefront. A role with `car.read` but not `car.write` sees the same page read-only, without Save.
 - Photos (`car.write`): a grid with the first photo marked as the main one (it is the list thumbnail on the storefront), several files at once, JPG, PNG or WebP up to 5 MB checked before sending, and a question before removing one (I-04).
 - Maintenance (`maintenance.write` to change): blocked days use the same range calendar as bookings, the last day is not included; the API refuses a block that overlaps a booking and the page shows its reason.
+- Scale note (P-09, P-10): in this scale 16px is `--space-4` (`--space-3` is 12px). Field text, the dropdown arrow and the date icon use 16px; menu entries, back links, switches and queue rows with a hover color have 16px between the colored edge and the text, and reach past the column with a negative margin where they sit in a column.
+
+## Hover is an underline, cards have a thin shadow (2026-11-30)
+- Hover on menu entries, back links, plain-text buttons and a row's link is an underline (P-04); the tinted hover rows, tiles and the negative-margin padding for them are gone. Bordered and filled buttons still change their tint.
+- Panels and tiles have no border; one thin shadow (`--shadow-card`) lifts them from the page (P-11). Tables and fields keep their 1px border.

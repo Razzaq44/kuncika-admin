@@ -58,6 +58,7 @@
   --side-line: var(--panel-line);
 
   --shadow: 0 2px 6px rgb(27 39 55 / 0.08), 0 8px 24px rgb(27 39 55 / 0.12);
+  --shadow-card: 0 1px 3px rgb(27 39 55 / 0.1);
 
   color-scheme: light;
 }
@@ -92,6 +93,7 @@
   --side-line: color-mix(in srgb, var(--on-ink) 30%, transparent);
 
   --shadow: 0 1px 2px rgb(3 7 18 / 0.5), 0 8px 24px rgb(3 7 18 / 0.5);
+  --shadow-card: 0 1px 3px rgb(3 7 18 / 0.5);
 
   color-scheme: dark;
 }
@@ -127,6 +129,7 @@
     --side-line: color-mix(in srgb, var(--on-ink) 30%, transparent);
 
     --shadow: 0 1px 2px rgb(3 7 18 / 0.5), 0 8px 24px rgb(3 7 18 / 0.5);
+  --shadow-card: 0 1px 3px rgb(3 7 18 / 0.5);
 
     color-scheme: dark;
   }

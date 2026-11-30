@@ -79,7 +79,7 @@
 
 .input {
   min-height: var(--control-height);
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-4);
   background: var(--surface);
   color: var(--text);
   border: var(--line-width) solid var(--line);
@@ -96,7 +96,7 @@
   content: '';
   position: absolute;
   top: 50%;
-  right: var(--space-3);
+  right: var(--space-4);
   width: 8px;
   height: 8px;
   border-right: 2px solid currentColor;
@@ -134,8 +134,8 @@
 .panel {
   padding: var(--space-5);
   background: var(--surface);
-  border: var(--line-width) solid var(--rule);
   border-radius: var(--radius-box);
+  box-shadow: var(--shadow-card);
 }
 
 .login {
@@ -322,14 +322,14 @@
   align-items: center;
   gap: var(--space-3);
   min-height: var(--control-height);
-  padding: 0 var(--space-3);
+  padding: 0 var(--space-4);
   color: var(--side-text);
   border-radius: var(--radius-control);
   text-decoration: none;
 }
 
 .side-nav a:hover {
-  background: var(--side-hover);
+  text-decoration: underline;
 }
 
 .side-nav a[aria-current='page'] {
@@ -502,6 +502,11 @@
   background: transparent;
 }
 
+.btn-plain:hover:not(:disabled) {
+  background: transparent;
+  text-decoration: underline;
+}
+
 .btn-danger {
   border-color: var(--danger);
   color: var(--danger);
@@ -517,7 +522,6 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--control-height);
-  padding-right: var(--space-3);
   font-weight: 600;
   text-decoration: none;
 }
@@ -533,7 +537,7 @@
 }
 
 .back-link:hover {
-  background: var(--neutral-tint);
+  text-decoration: underline;
 }
 
 .page-head {
@@ -696,8 +700,8 @@
   transition: background 100ms;
 }
 
-.table tbody tr:hover {
-  background: color-mix(in srgb, var(--panel) 55%, var(--surface));
+.table tbody tr:hover th a {
+  text-decoration: underline;
 }
 
 .table tbody tr:last-child > * {
@@ -985,7 +989,7 @@
   align-items: center;
   gap: var(--space-2);
   min-height: var(--control-height);
-  padding: 0 var(--space-2);
+  padding: 0;
   color: inherit;
   background: transparent;
   border: 0;
@@ -995,8 +999,8 @@
   cursor: pointer;
 }
 
-.switch:hover:not(:disabled) {
-  background: var(--neutral-tint);
+.switch:hover:not(:disabled) > span:last-child {
+  text-decoration: underline;
 }
 
 .switch:disabled {
@@ -1139,14 +1143,14 @@
 
 .date-wrap .input {
   width: 100%;
-  padding-right: calc(var(--space-3) + 24px + var(--space-2));
+  padding-right: calc(var(--space-4) + 24px + var(--space-2));
   cursor: pointer;
 }
 
 .date-icon {
   position: absolute;
   top: 50%;
-  right: var(--space-3);
+  right: var(--space-4);
   translate: 0 -50%;
   color: var(--brand-text);
   pointer-events: none;
@@ -1571,13 +1575,12 @@
   gap: var(--space-1);
   padding: var(--space-4);
   background: var(--surface);
-  border: var(--line-width) solid var(--rule);
   border-radius: var(--radius-box);
+  box-shadow: var(--shadow-card);
 }
 
 .tile-main {
   background: var(--panel);
-  border-color: var(--panel-line);
 }
 
 .tile-number {
@@ -1636,9 +1639,7 @@
   justify-content: space-between;
   gap: var(--space-3);
   min-height: var(--control-height);
-  margin: 0 calc(var(--space-3) * -1);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-control);
+  padding: var(--space-2) 0;
   color: inherit;
   text-decoration: none;
 }
@@ -1648,8 +1649,8 @@
   white-space: nowrap;
 }
 
-.queue a:hover {
-  background: var(--panel);
+.queue a:hover strong {
+  text-decoration: underline;
 }
 
 .queue-main {
