@@ -39,7 +39,14 @@ The dark surface is set clearly lighter than its page after the storefront's dar
 
 ## Signature (M-06)
 
-A well-designed data table (one of this style's own options). It does not exist yet: the first screen with a table is the booking list, and the table gets its own entry here (sticky header, status labels with an icon and a word, right-aligned amounts, row actions behind one control) before it is built [M-06, D-03, B-07].
+A well-designed data table (one of this style's own options), first used by the booking list [M-06, D-03].
+
+- **Structure:** a real `<table>` with a hidden caption, column headers (`th scope="col"`) and the booking code as the row header (`th scope="row"`) holding the only link of the row, a 44px target [A-02, A-05]. No zebra stripes: rows are separated by a 1px `rule` line, the header by a 1px `line` [D-03, M-01].
+- **Alignment:** text left, money and counts right with tabular figures, so amounts line up in a column [PRA].
+- **Status:** a tinted label with an icon and a word, never color alone, as in the storefront; a booking that needs a manual refund also carries a "Needs review" label in the same cell [C-20, C-02].
+- **Row action:** one link (the code) opens the detail; other actions live on the detail page, behind the booking's state and the person's permissions [B-07].
+- **Narrow screens:** the table scrolls inside its own region (`tabindex="0"`, labelled) instead of the page scrolling sideways, so reflow at 320px holds [A-07, STD].
+- **Header row of a list:** the count ("1–20 of 37 bookings") sits at the end of the row next to the page-size choice, not on a line of its own [V-10]; the pager sits at the right under the table, with chevron icons for previous and next as in the storefront.
 
 ## Decisions with reasons (Z-01)
 
@@ -49,6 +56,17 @@ A well-designed data table (one of this style's own options). It does not exist 
 - **Language:** English only for now. The staff are the owner's own team; strings are not split into a message file until a second language is asked for [KISS].
 - **Session:** the access token lives in memory and the refresh token in `localStorage` under its own key (`rentcar.admin.refresh`), so the storefront and the back office on the same machine never share or overwrite a session. Same mitigation as the storefront: a strict `Content-Security-Policy` when deployed and no third-party scripts [CONV].
 - **Focus after a page change** moves to the page's `h1`, which is not a control, so it gets no outline (`tabindex="-1"`) [A-01].
+
+- **A booking opens on "Next step".** The decision on the page is what to do with this booking now, so the first panel says in one sentence where the booking stands and holds the actions that fit its status: Record pickup (confirmed), Record return (picked up), Complete booking (returned), Record refund (a cancelled or expired booking with a late payment), and Cancel booking (held or confirmed). At most one of them is the filled primary; Cancel is an outline in the danger color [V-01, U-01, B-03].
+- **Each action needs its permission, not just its status.** A button shows only when the status allows it and `/me` lists the permission (`booking.pickup`, `booking.return`, `booking.complete`, `booking.cancel`, `refund.override`); the refund amount field in the cancel dialog shows only with `refund.override`. The API still decides: a refused action shows the API's own message inside the dialog and keeps what was typed [I-05, STD].
+- **A dialog shows the consequence in numbers before the button** (I-11): the return dialog shows the late fee as the days are typed (`late days x 1.5 x (daily rate + driver fee)`, rounded down, the API's rule, checked against the API's own result); the cancel dialog shows what the customer has paid and the most that may be refunded; the refund button names its figure ("Record refund of Rp 700.000") [I-11, I-20]. The dialogs are native `<dialog>` elements with a dimmed backdrop, Escape closes them, and the destructive confirm names the act ("Cancel this booking") with a plain "Keep the booking" beside it [I-14, I-04].
+- **Totals follow the API:** `total_amount` is the amount paid online, after the discount; the late fee is paid on the spot and is listed below the total, never added into it [W-04].
+- **On a narrow screen the filters fold behind one "Filters" button** (with a count of the active ones, open when any is active), because the whole form filled the first screen and pushed the results out of view; from 768px the form is always shown [V-06, A-07].
+- **The table has five columns, not seven:** car and dates share a cell and the payment state sits under the status label, so the table fits a 1280px screen without scrolling sideways [V-06].
+
+- **The product name is on the sign-in page and in the header, with a copyright line, on purpose.** Partners will use the back office under their own name later (white label), so the product's own name, what it is for and a copyright line must be visible at the door to build awareness [PRA]. The name "Go Rent" is a working name taken from the repositories, not a final brand: it lives in one place (`src/brand.ts`) together with the description and the two things the back office does today, and the copyright line uses the current year. The list of what it does must stay true: a line is added only when that area is built [N-04, M-08].
+- **The sign-in page is one compact block, not a card floating in an empty page:** on a screen from 800px the product name and what it does sit beside the form and the block is centered; on a phone it starts near the top, so the form is in view at once and the copyright line stays at the bottom of the screen [V-06, F-01].
+- **Wording:** the heading is "Sign in" (the product name above it already says where), with one line saying who it is for: "For staff accounts. Customers rent cars on the storefront." [W-02, M-08].
 
 ## Never
 

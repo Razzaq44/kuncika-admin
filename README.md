@@ -4,7 +4,10 @@ The staff-facing app for the rental API in `../go-rent`: Vite, React and TypeScr
 
 ## What it does today
 
-Sign in for `admin`, `management` and `superadmin` accounts (a customer account is refused) and an overview that lists what the signed-in role may do. Bookings, cars, drivers, promotions, reports, commission and settings are added one area at a time; see `DESIGN.md` for the rules.
+- Sign in for `admin`, `management` and `superadmin` accounts (a customer account is refused) and an overview that lists what the signed-in role may do.
+- **Bookings** (permission `booking.read`): a list with search, status, date range and "needs a manual refund" filters, paging, and a detail page. From the detail page, depending on the booking's status and the role's permissions: record a pickup or a return (with the late fee shown before it is saved), complete a booking, cancel it (with an optional refund amount for roles that may override it), and record a manual refund for a late payment.
+
+Cars, drivers, promotions, reports, commission and settings are added one area at a time; see `DESIGN.md` for the rules.
 
 ## Run it
 

@@ -37,6 +37,8 @@
   --danger: #9b2c26;
   --focus: var(--text);
 
+  --success-tint: color-mix(in srgb, var(--success) 12%, var(--surface));
+  --warning-tint: color-mix(in srgb, var(--warning) 12%, var(--surface));
   --danger-tint: color-mix(in srgb, var(--danger) 12%, var(--surface));
   --neutral-tint: color-mix(in srgb, var(--muted) 12%, var(--surface));
 

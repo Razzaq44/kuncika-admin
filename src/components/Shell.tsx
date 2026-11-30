@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
+import { copyright, product } from '../brand'
 import { roleLabels } from '../lib/permissions'
 
 export function Shell() {
@@ -16,7 +17,7 @@ export function Shell() {
         Skip to the content
       </a>
       <header className="shell-bar">
-        <span className="brand">Car rental · Back office</span>
+        <span className="brand">{product.name} · Back office</span>
         <div className="shell-user">
           <span className="shell-name">{profile.full_name}</span>
           <span className="role-badge">{roleLabels[profile.role] ?? profile.role}</span>
@@ -29,10 +30,14 @@ export function Shell() {
         <NavLink to="/" end>
           Overview
         </NavLink>
+        {profile.permissions.includes('booking.read') && <NavLink to="/bookings">Bookings</NavLink>}
       </nav>
       <main id="content" className="shell-main">
         <Outlet />
       </main>
+      <footer className="shell-foot">
+        <p>{copyright}</p>
+      </footer>
     </div>
   )
 }

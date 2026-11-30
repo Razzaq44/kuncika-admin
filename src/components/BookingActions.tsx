@@ -1,0 +1,182 @@
+import { useState, type ReactNode } from 'react'
+import { ApiError, asApiError } from '../api/errors'
+import { cancelBooking, completeBooking, recordPickup, recordRefund, recordReturn, type AdminBookingDetail } from '../api/queries'
+import { formatNumber, formatRupiah } from '../lib/format'
+import { Alert } from './Alert'
+import { Button } from './Button'
+import { Dialog } from './Dialog'
+import { TextAreaField } from './Fields'
+import { TextField } from './TextField'
+
+export type Outcome = (message: string) => void
+
+type Props = { booking: AdminBookingDetail; canOverrideRefund?: boolean; onDone: Outcome; onClose: () => void }
+
+type FormProps = { title: string; submitLabel: string; danger?: boolean; closeLabel?: string; onClose: () => void; onSubmit: () => Promise<void>; children: ReactNode }
+
+const invalid = (message: string) => new ApiError(0, 'invalid', message)
+
+function whole(text: string, label: string, min: number, max: number): number {
+  const value = text.trim()
+  if (!/^\d+$/.test(value)) throw invalid(`${label} must be a whole number.`)
+  const number = Number(value)
+  if (number < min || number > max) throw invalid(`${label} must be between ${formatNumber(min)} and ${formatNumber(max)}.`)
+  return number
+}
+
+function ActionForm({ title, submitLabel, danger = false, closeLabel = 'Close', onClose, onSubmit, children }: FormProps) {
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault()
+    setBusy(true)
+    setProblem(null)
+    try {
+      await onSubmit()
+    } catch (error) {
+      setProblem(asApiError(error).message)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Dialog title={title} onClose={onClose}>
+      <form className="dialog-form" onSubmit={submit} noValidate>
+        {problem && <Alert kind="error">{problem}</Alert>}
+        {children}
+        <div className="dialog-actions">
+          <button type="button" className="btn btn-plain" onClick={onClose}>
+            {closeLabel}
+          </button>
+          <Button type="submit" className={danger ? 'btn btn-danger' : 'btn btn-primary'} busy={busy}>
+            {submitLabel}
+          </Button>
+        </div>
+      </form>
+    </Dialog>
+  )
+}
+
+export function paidAmount(booking: AdminBookingDetail): number {
+  return booking.payments.filter((payment) => payment.status === 'paid').reduce((sum, payment) => sum + payment.gross_amount - payment.refund_amount, 0)
+}
+
+export function PickupDialog({ booking, onDone, onClose }: Props) {
+  const [odometer, setOdometer] = useState('')
+  const [fuel, setFuel] = useState('')
+  const [notes, setNotes] = useState('')
+  return (
+    <ActionForm
+      title={`Record the pickup of ${booking.code}`}
+      submitLabel="Record pickup"
+      onClose={onClose}
+      onSubmit={async () => {
+        const body = { odometer_km: whole(odometer, 'The odometer reading', 0, 2000000), fuel_level: whole(fuel, 'The fuel level', 0, 100), notes: notes.trim() || undefined }
+        await recordPickup(booking.id, body)
+        onDone('Pickup recorded. The booking is now picked up.')
+      }}
+    >
+      <TextField label="Odometer (km)" inputMode="numeric" value={odometer} onChange={(event) => setOdometer(event.target.value)} />
+      <TextField label="Fuel level (%)" inputMode="numeric" hint="0 is empty, 100 is full." value={fuel} onChange={(event) => setFuel(event.target.value)} />
+      <TextAreaField label="Notes (optional)" value={notes} maxLength={1000} onChange={(event) => setNotes(event.target.value)} />
+    </ActionForm>
+  )
+}
+
+export function ReturnDialog({ booking, onDone, onClose }: Props) {
+  const pickup = booking.handovers.find((handover) => handover.kind === 'pickup')
+  const [odometer, setOdometer] = useState('')
+  const [fuel, setFuel] = useState('')
+  const [lateDays, setLateDays] = useState('0')
+  const [notes, setNotes] = useState('')
+  const days = /^\d+$/.test(lateDays.trim()) ? Math.min(Number(lateDays), 365) : 0
+  const lateFee = Math.floor(days * 1.5 * (booking.daily_rate + booking.driver_daily_fee))
+  return (
+    <ActionForm
+      title={`Record the return of ${booking.code}`}
+      submitLabel="Record return"
+      onClose={onClose}
+      onSubmit={async () => {
+        const reading = whole(odometer, 'The odometer reading', pickup?.odometer_km ?? 0, 2000000)
+        const body = { odometer_km: reading, fuel_level: whole(fuel, 'The fuel level', 0, 100), late_days: whole(lateDays, 'The late days', 0, 365), notes: notes.trim() || undefined }
+        await recordReturn(booking.id, body)
+        onDone(body.late_days > 0 ? `Return recorded. Late fee ${formatRupiah(lateFee)}, paid on the spot.` : 'Return recorded. The booking is now returned.')
+      }}
+    >
+      <TextField label="Odometer (km)" inputMode="numeric" hint={pickup ? `At pickup: ${formatNumber(pickup.odometer_km)} km. The reading cannot be lower.` : undefined} value={odometer} onChange={(event) => setOdometer(event.target.value)} />
+      <TextField label="Fuel level (%)" inputMode="numeric" hint={pickup ? `At pickup: ${pickup.fuel_level}%.` : '0 is empty, 100 is full.'} value={fuel} onChange={(event) => setFuel(event.target.value)} />
+      <TextField label="Days late" inputMode="numeric" hint="Each late day costs 1.5 times the daily rate (with the driver fee)." value={lateDays} onChange={(event) => setLateDays(event.target.value)} />
+      <p className="consequence">{days > 0 ? `Late fee: ${formatRupiah(lateFee)}, paid on the spot.` : 'No late fee.'}</p>
+      <TextAreaField label="Notes (optional)" value={notes} maxLength={1000} onChange={(event) => setNotes(event.target.value)} />
+    </ActionForm>
+  )
+}
+
+export function CompleteDialog({ booking, onDone, onClose }: Props) {
+  return (
+    <ActionForm
+      title={`Complete ${booking.code}`}
+      submitLabel="Complete booking"
+      closeLabel="Not yet"
+      onClose={onClose}
+      onSubmit={async () => {
+        await completeBooking(booking.id)
+        onDone('Booking completed.')
+      }}
+    >
+      <p>The car is back and the booking is settled. Completing it closes the booking and cannot be undone.</p>
+    </ActionForm>
+  )
+}
+
+export function CancelDialog({ booking, canOverrideRefund = false, onDone, onClose }: Props) {
+  const paid = paidAmount(booking)
+  const [reason, setReason] = useState('')
+  const [refund, setRefund] = useState('')
+  return (
+    <ActionForm
+      title={`Cancel ${booking.code}`}
+      submitLabel="Cancel this booking"
+      closeLabel="Keep the booking"
+      danger
+      onClose={onClose}
+      onSubmit={async () => {
+        const body: { reason?: string; refund_amount?: number } = {}
+        if (reason.trim()) body.reason = reason.trim()
+        if (canOverrideRefund && paid > 0 && refund.trim() !== '') body.refund_amount = whole(refund, 'The refund', 0, paid)
+        const result = await cancelBooking(booking.id, body)
+        onDone(result.data.refund_amount > 0 ? `Booking cancelled. Refund of ${formatRupiah(result.data.refund_amount)} recorded.` : 'Booking cancelled. No refund was due.')
+      }}
+    >
+      <p>{paid > 0 ? `The customer has paid ${formatRupiah(paid)}.` : 'Nothing has been paid yet, so there is nothing to refund.'}</p>
+      {canOverrideRefund && paid > 0 && (
+        <TextField label="Refund amount (Rp)" inputMode="numeric" hint={`Leave empty to apply the standard refund for the days left. At most ${formatRupiah(paid)}; 0 means no refund.`} value={refund} onChange={(event) => setRefund(event.target.value)} />
+      )}
+      <TextAreaField label="Reason (optional)" value={reason} maxLength={500} onChange={(event) => setReason(event.target.value)} />
+    </ActionForm>
+  )
+}
+
+export function RefundDialog({ booking, onDone, onClose }: Props) {
+  const paid = paidAmount(booking)
+  const [amount, setAmount] = useState(String(paid))
+  const [note, setNote] = useState('')
+  const parsed = /^\d+$/.test(amount.trim()) ? Number(amount) : 0
+  return (
+    <ActionForm
+      title={`Record a refund for ${booking.code}`}
+      submitLabel={parsed > 0 ? `Record refund of ${formatRupiah(parsed)}` : 'Record refund'}
+      onClose={onClose}
+      onSubmit={async () => {
+        const value = whole(amount, 'The refund', 1, paid)
+        await recordRefund(booking.id, { refund_amount: value, note: note.trim() || undefined })
+        onDone(`Refund of ${formatRupiah(value)} recorded. The payment is marked refunded.`)
+      }}
+    >
+      <p>A payment arrived for a booking that is no longer active. Record the amount you sent back to the customer; the payment is marked refunded.</p>
+      <TextField label="Refund amount (Rp)" inputMode="numeric" hint={`At most ${formatRupiah(paid)}, what is still held.`} value={amount} onChange={(event) => setAmount(event.target.value)} />
+      <TextAreaField label="Note (optional)" value={note} maxLength={500} onChange={(event) => setNote(event.target.value)} />
+    </ActionForm>
+  )
+}

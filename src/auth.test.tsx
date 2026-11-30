@@ -13,7 +13,7 @@ describe('signing in', () => {
   it('sends a visitor to the sign-in page and back to the page they asked for', async () => {
     mockApi({ 'POST /auth/login': pair('admin'), 'GET /me': profile('admin', ['car.read']) })
     renderApp('/some/place')
-    expect(await screen.findByRole('heading', { name: 'Sign in to the back office' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
     await signIn()
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
   })
@@ -64,6 +64,24 @@ describe('signing in', () => {
   })
 })
 
+describe('the sign-in page', () => {
+  it('shows the product name, what it is for and the copyright', async () => {
+    mockApi({})
+    renderApp('/login')
+    expect(screen.getByLabelText('Go Rent', { selector: 'section' })).toHaveTextContent('Back office for vehicle rental partners')
+    expect(screen.getByText(`© ${new Date().getFullYear()} Go Rent. All rights reserved.`)).toBeInTheDocument()
+    expect(screen.getByText('For staff accounts. Customers rent cars on the storefront.')).toBeInTheDocument()
+  })
+
+  it('shows the copyright inside the back office too', async () => {
+    mockApi({ 'POST /auth/login': pair('admin'), 'GET /me': profile('admin', ['car.read']) })
+    renderApp('/login')
+    await signIn()
+    await screen.findByRole('heading', { name: 'Overview' })
+    expect(screen.getByText(/All rights reserved\./)).toBeInTheDocument()
+  })
+})
+
 describe('the session', () => {
   it('restores a staff session from the stored refresh token', async () => {
     localStorage.setItem('rentcar.admin.refresh', 'old-refresh')
@@ -84,7 +102,7 @@ describe('the session', () => {
       'GET /me': profile('customer', []),
     })
     renderApp('/')
-    expect(await screen.findByRole('heading', { name: 'Sign in to the back office' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
     expect(getRefreshToken()).toBeNull()
   })
 
@@ -94,7 +112,7 @@ describe('the session', () => {
     await signIn()
     await screen.findByRole('heading', { name: 'Overview' })
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
-    expect(await screen.findByRole('heading', { name: 'Sign in to the back office' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
     expect(getRefreshToken()).toBeNull()
   })
 })

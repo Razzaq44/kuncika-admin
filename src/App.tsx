@@ -1,7 +1,10 @@
 import { Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthContext'
+import { RequirePermission } from './auth/RequirePermission'
 import { RequireStaff } from './auth/RequireStaff'
 import { Shell } from './components/Shell'
+import { BookingPage } from './views/BookingPage'
+import { BookingsPage } from './views/BookingsPage'
 import { LoginPage } from './views/LoginPage'
 import { NotFoundPage } from './views/NotFoundPage'
 import { OverviewPage } from './views/OverviewPage'
@@ -14,6 +17,10 @@ export function App() {
         <Route element={<RequireStaff />}>
           <Route element={<Shell />}>
             <Route index element={<OverviewPage />} />
+            <Route element={<RequirePermission permission="booking.read" />}>
+              <Route path="bookings" element={<BookingsPage />} />
+              <Route path="bookings/:id" element={<BookingPage />} />
+            </Route>
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Route>
