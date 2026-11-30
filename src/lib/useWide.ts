@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
 
-const query = '(min-width: 768px)'
-
-export function useWide(): boolean {
+export function useWide(minWidth = 768): boolean {
+  const query = `(min-width: ${minWidth}px)`
   const read = () => (typeof matchMedia === 'function' ? matchMedia(query).matches : true)
   const [wide, setWide] = useState(read)
   useEffect(() => {
@@ -11,6 +10,6 @@ export function useWide(): boolean {
     const update = () => setWide(media.matches)
     media.addEventListener('change', update)
     return () => media.removeEventListener('change', update)
-  }, [])
+  }, [query])
   return wide
 }

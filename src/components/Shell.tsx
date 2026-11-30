@@ -44,7 +44,7 @@ export function Shell() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
-  const wide = useWide()
+  const wide = useWide(900)
 
   useEffect(() => setOpen(false), [pathname])
   useEffect(() => {

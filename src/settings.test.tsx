@@ -88,6 +88,15 @@ describe('the top bar and the theme', () => {
     expect(screen.getAllByRole('button', { name: /Switch to the/ })).toHaveLength(1)
   })
 
+  it('follows the sidebar breakpoint, not the filters one: at 800px the sidebar is a drawer, so the switch is in the top bar', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('768'), addEventListener: () => undefined, removeEventListener: () => undefined }))
+    asStaff({}, ['booking.read'])
+    renderApp('/')
+    const toggle = await screen.findByRole('button', { name: 'Switch to the dark theme' })
+    expect(screen.getByRole('banner')).toContainElement(toggle)
+    expect(screen.getByRole('complementary')).not.toContainElement(toggle)
+  })
+
   it('switches between the light and the dark theme and remembers the choice', async () => {
     asStaff({}, ['booking.read'])
     renderApp('/')
