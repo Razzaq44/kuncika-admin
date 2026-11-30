@@ -111,7 +111,7 @@ function TasksBlock() {
     { value: 'return', label: `Returns ${queues.returns_total}` },
   ] as const
   return (
-    <section className="panel stack" aria-labelledby="tasks-title">
+    <section className="panel stack tasks" aria-labelledby="tasks-title">
       <div className="queue-head">
         <h2 id="tasks-title">Work due today</h2>
         {late > 0 && (
@@ -123,7 +123,11 @@ function TasksBlock() {
           </span>
         )}
       </div>
-      {total === 0 && <p className="muted">Nothing is due today: no car to hand over and none to take back.</p>}
+      {total === 0 && (
+        <div className="tasks-empty">
+          <p>Nothing is due today: no car to hand over and none to take back.</p>
+        </div>
+      )}
       {total > 0 && (
         <>
           <div className="segmented" role="group" aria-label="Show">

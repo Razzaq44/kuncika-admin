@@ -329,7 +329,7 @@
 }
 
 .side-nav a:hover {
-  text-decoration: underline;
+  background: var(--side-hover);
 }
 
 .side-nav a[aria-current='page'] {
@@ -430,6 +430,7 @@
 .shell-foot {
   padding: var(--space-4);
   color: var(--muted);
+  text-align: center;
   border-top: var(--line-width) solid var(--rule);
 }
 
@@ -502,10 +503,6 @@
   background: transparent;
 }
 
-.btn-plain:hover:not(:disabled) {
-  background: transparent;
-  text-decoration: underline;
-}
 
 .btn-danger {
   border-color: var(--danger);
@@ -700,8 +697,8 @@
   transition: background 100ms;
 }
 
-.table tbody tr:hover th a {
-  text-decoration: underline;
+.table tbody tr:hover {
+  background: color-mix(in srgb, var(--panel) 55%, var(--surface));
 }
 
 .table tbody tr:last-child > * {
@@ -989,7 +986,8 @@
   align-items: center;
   gap: var(--space-2);
   min-height: var(--control-height);
-  padding: 0;
+  margin-left: calc(var(--space-4) * -1);
+  padding: 0 var(--space-4);
   color: inherit;
   background: transparent;
   border: 0;
@@ -999,8 +997,8 @@
   cursor: pointer;
 }
 
-.switch:hover:not(:disabled) > span:last-child {
-  text-decoration: underline;
+.switch:hover:not(:disabled) {
+  background: var(--neutral-tint);
 }
 
 .switch:disabled {
@@ -1601,7 +1599,22 @@
   display: grid;
   gap: var(--space-3);
   grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
-  align-items: start;
+}
+
+.tasks {
+  display: flex;
+  flex-direction: column;
+}
+
+.tasks-empty {
+  flex: 1;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-2);
+  min-height: 160px;
+  color: var(--muted);
+  text-align: center;
 }
 
 .today-money {
@@ -1639,7 +1652,9 @@
   justify-content: space-between;
   gap: var(--space-3);
   min-height: var(--control-height);
-  padding: var(--space-2) 0;
+  margin: 0 calc(var(--space-4) * -1);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-control);
   color: inherit;
   text-decoration: none;
 }
@@ -1649,8 +1664,8 @@
   white-space: nowrap;
 }
 
-.queue a:hover strong {
-  text-decoration: underline;
+.queue a:hover {
+  background: var(--panel);
 }
 
 .queue-main {
