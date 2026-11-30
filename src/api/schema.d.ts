@@ -2134,6 +2134,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/promotions/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete several promotions at once
+         * @description Deletes the promotions no booking ever used, banner and banner image included. The others are left alone and come back in `skipped`, together with any id that does not exist; switch those off instead.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PromotionDeleteRequest"];
+                };
+            };
+            responses: {
+                /** @description What was deleted and what was left */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PromotionDeleteResponse"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/promotions/{id}": {
         parameters: {
             query?: never;
@@ -2169,7 +2215,7 @@ export interface paths {
         };
         /**
          * Replace a promotion
-         * @description Bookings that already used the promotion keep the discount they got. Set `status` to `inactive` to stop it; a promotion is never deleted.
+         * @description Bookings that already used the promotion keep the discount they got. Set `status` to `inactive` to stop it.
          */
         put: {
             parameters: {
@@ -2204,7 +2250,34 @@ export interface paths {
             };
         };
         post?: never;
-        delete?: never;
+        /**
+         * Delete a promotion that no booking used
+         * @description Removes the promotion with its banner and banner image. A promotion that any booking used is refused with 409 `promotion_used`; switch it off instead.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+            };
+        };
         options?: never;
         head?: never;
         /**
@@ -3360,6 +3433,15 @@ export interface components {
         AdminPromotionListResponse: {
             data: components["schemas"]["AdminPromotion"][];
             meta: components["schemas"]["Meta"];
+        };
+        PromotionDeleteRequest: {
+            ids: string[];
+        };
+        PromotionDeleteResponse: {
+            data: {
+                deleted: string[];
+                skipped: string[];
+            };
         };
         /** @description Replaces every editable field, so a field left out is cleared (the banner is not touched). */
         PromotionRequest: {

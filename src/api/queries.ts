@@ -66,3 +66,5 @@ export const uploadBannerImage = (id: string, file: File) =>
   )
 
 export const removeBannerImage = (id: string) => unwrap(api.DELETE('/admin/promotions/{id}/banner/image', { params: { path: { id } } }))
+
+export const deletePromotions = (ids: string[]) => unwrap(api.POST('/admin/promotions/delete', { body: { ids } }))

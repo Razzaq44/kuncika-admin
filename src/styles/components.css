@@ -389,8 +389,9 @@
 }
 
 .shell-foot {
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-4);
   color: var(--muted);
+  border-top: var(--line-width) solid var(--rule);
 }
 
 @media (min-width: 900px) {
@@ -420,6 +421,10 @@
 
   .shell-main {
     padding: var(--space-5);
+  }
+
+  .shell-foot {
+    padding-inline: var(--space-5);
   }
 }
 
@@ -646,15 +651,15 @@
 
 .table {
   width: 100%;
-  min-width: 760px;
+  min-width: 720px;
   border-collapse: collapse;
 }
 
 .table th,
 .table td {
-  padding: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   text-align: left;
-  vertical-align: top;
+  vertical-align: middle;
   border-bottom: var(--line-width) solid var(--rule);
 }
 
@@ -662,6 +667,16 @@
   border-bottom-color: var(--line);
   color: var(--muted);
   font-weight: 600;
+  white-space: nowrap;
+}
+
+.table tbody tr {
+  position: relative;
+  transition: background 100ms;
+}
+
+.table tbody tr:hover {
+  background: var(--neutral-tint);
 }
 
 .table tbody tr:last-child > * {
@@ -687,16 +702,57 @@
 }
 
 .table tbody th a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--control-height);
-  margin-block: calc(var(--space-3) * -1);
+  color: inherit;
   font-weight: 600;
   text-decoration: none;
 }
 
-.table tbody th a:hover {
+.table tbody th a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.table tbody th a:focus-visible {
+  outline: none;
+}
+
+.table tbody tr:has(th a:focus-visible) {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: -2px;
+}
+
+.table td .switch {
+  position: relative;
+  z-index: 1;
+  white-space: nowrap;
+}
+
+.table .cell-check {
+  width: 1%;
+  padding-right: 0;
+}
+
+.table .cell-check .choice {
+  position: relative;
+  z-index: 1;
+  justify-content: center;
+  width: var(--control-height);
+}
+
+.table tbody tr[data-selected] {
   background: var(--neutral-tint);
+}
+
+.selection-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.table .cell-name {
+  min-width: 220px;
 }
 
 .skeleton {

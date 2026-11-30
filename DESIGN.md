@@ -87,3 +87,15 @@ A well-designed data table (one of this style's own options), first used by the 
 ## Never
 
 Decorative display fonts, editorial layouts, playful shapes, gradients, a color used for decoration.
+
+## Tables and footer
+
+- Rows are one stretched link (the name) with a hover tint and a focus outline on the row; cells are vertically centered, text 16px, targets 44px (A-02, D-03). Reason: a link with negative margins overlapped the second line.
+- Number columns are right-aligned. Period shows dates only, one fact per line. Status is an icon plus a word (C-20); the on/off switch has its own nowrap cell labelled "Active".
+- Footer sits under the content with a 1px top rule and the same side padding as the page.
+
+## Deleting and paging promotions
+
+- Rows have a checkbox column (44px target) and a header checkbox for the page. With a selection the list header swaps the count for "N selected", Clear selection (plain, first) and Delete N (danger, last), per P-07 and I-04.
+- The confirm dialog names the promotions and the figure on its button ("Delete 3 promotions"). The API deletes only promotions no booking ever used; the rest come back as skipped and the page says which were kept and to switch them off instead.
+- The selection is per page and clears on any filter, page or size change. Page sizes 20, 50, 100 (as Bookings) sit at the end of the list header; the pager is hidden when there is one page.

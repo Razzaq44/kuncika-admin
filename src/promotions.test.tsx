@@ -1,5 +1,6 @@
 import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { vi } from 'vitest'
 import { asStaff, json, renderApp } from './test/helpers'
 
 const promo = (overrides: Record<string, unknown> = {}) => ({
@@ -62,11 +63,11 @@ describe('the promotion list', () => {
     expect(within(rows[0]).getByRole('link', { name: 'Year-end sale' })).toHaveAttribute('href', '/promotions/p1')
     expect(within(rows[0]).getByText('15%')).toBeInTheDocument()
     expect(within(rows[0]).getByText('Live')).toBeInTheDocument()
-    expect(rows[0].querySelectorAll('td')[3]).toHaveTextContent('On')
+    expect(rows[0].querySelectorAll('td')[4]).toHaveTextContent('On')
     expect(within(rows[1]).getByText('HELLO10')).toBeInTheDocument()
     expect(within(rows[1]).getByText('Rp 50.000')).toBeInTheDocument()
     expect(within(rows[1]).getByText('Inactive')).toBeInTheDocument()
-    expect(rows[1].querySelectorAll('td')[3]).toHaveTextContent('Off')
+    expect(rows[1].querySelectorAll('td')[4]).toHaveTextContent('Off')
     expect(within(rows[2]).getByText('Scheduled')).toBeInTheDocument()
     expect(within(rows[2]).getByText('None')).toBeInTheDocument()
     expect(within(rows[3]).getByText('Ended')).toBeInTheDocument()
@@ -89,6 +90,103 @@ describe('the promotion list', () => {
     asStaff({ 'GET /admin/promotions': list([]) }, permissions)
     renderApp('/promotions')
     expect(await screen.findByText('There are no promotions yet.')).toBeInTheDocument()
+  })
+})
+
+describe('deleting promotions', () => {
+  const three = () => [promo(), promo({ id: 'p2', name: 'Voucher', code: 'HELLO10' }), promo({ id: 'p3', name: 'Later' })]
+
+  it('selects rows, shows the count and clears the selection', async () => {
+    asStaff({ 'GET /admin/promotions': list(three()) }, permissions)
+    renderApp('/promotions')
+    expect(await screen.findByText('3 promotions')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Delete/ })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Year-end sale' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Voucher' }))
+    expect(screen.getByText('2 selected')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Delete 2' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Clear selection' }))
+    expect(screen.getByText('3 promotions')).toBeInTheDocument()
+  })
+
+  it('selects every row on the page from the header checkbox', async () => {
+    asStaff({ 'GET /admin/promotions': list(three()) }, permissions)
+    renderApp('/promotions')
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Select all promotions on this page' }))
+    expect(screen.getByText('3 selected')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select all promotions on this page' }))
+    expect(screen.getByText('3 promotions')).toBeInTheDocument()
+  })
+
+  it('names what it will delete, then deletes and says what it kept', async () => {
+    let body: unknown
+    let reads = 0
+    asStaff(
+      {
+        'GET /admin/promotions': () => (reads++, list(reads === 1 ? three() : [promo({ id: 'p2', name: 'Voucher', code: 'HELLO10' })])),
+        'POST /admin/promotions/delete': async (request: Request) => {
+          body = await request.json()
+          return json(200, { data: { deleted: ['p1'], skipped: ['p2'] } })
+        },
+      },
+      permissions,
+    )
+    renderApp('/promotions')
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Select Year-end sale' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Voucher' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Delete 2' }))
+    expect(screen.getByRole('heading', { name: 'Delete 2 promotions?' })).toBeInTheDocument()
+    expect(body).toBeUndefined()
+    await userEvent.click(screen.getByRole('button', { name: 'Delete 2 promotions' }))
+    expect(await screen.findByText(/1 promotion deleted\. Kept because bookings used it: Voucher/)).toBeInTheDocument()
+    expect(body).toEqual({ ids: ['p1', 'p2'] })
+    expect(await screen.findByText('1 promotion')).toBeInTheDocument()
+  })
+
+  it('deletes nothing when the question is answered with Keep them', async () => {
+    const calls = asStaff({ 'GET /admin/promotions': list(three()) }, permissions)
+    renderApp('/promotions')
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Select Later' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Delete 1' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Keep them' }))
+    expect(calls.some((call) => call.path === '/admin/promotions/delete')).toBe(false)
+    expect(screen.getByText('1 selected')).toBeInTheDocument()
+  })
+
+  it('shows the API reason when deleting fails', async () => {
+    asStaff({ 'GET /admin/promotions': list(three()), 'POST /admin/promotions/delete': json(403, { error: { code: 'forbidden', message: 'Not allowed' } }) }, permissions)
+    renderApp('/promotions')
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Select Later' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Delete 1' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Delete 1 promotion' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Not allowed')
+  })
+
+  it('goes back a page when the last row of a page is deleted, and sends the page size', async () => {
+    const seen: string[] = []
+    asStaff(
+      {
+        'GET /admin/promotions': (request) => (seen.push(new URL(request.url).search), list([promo()], { page: 2, total: 21 })),
+        'POST /admin/promotions/delete': json(200, { data: { deleted: ['p1'], skipped: [] } }),
+      },
+      permissions,
+    )
+    renderApp('/promotions?page=2&per_page=50')
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Select Year-end sale' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Delete 1' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Delete 1 promotion' }))
+    await screen.findByText(/1 promotion deleted/)
+    expect(seen[0]).toContain('per_page=50')
+    await vi.waitFor(() => expect(seen.at(-1)).not.toContain('page=2'))
+  })
+
+  it('changes the page size from the list header and returns to the first page', async () => {
+    const seen: string[] = []
+    asStaff({ 'GET /admin/promotions': (request) => (seen.push(new URL(request.url).search), list([promo()])) }, permissions)
+    renderApp('/promotions?page=3')
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Per page' }), '50')
+    await vi.waitFor(() => expect(seen.at(-1)).toContain('per_page=50'))
+    expect(seen.at(-1)).not.toContain('page=3')
   })
 })
 
