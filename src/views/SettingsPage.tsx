@@ -135,10 +135,10 @@ export function SettingsPage() {
           </section>
         ))}
         <div className="save-bar">
+          {changed.length === 0 && <span className="muted">Nothing has changed.</span>}
           <Button type="submit" className="btn btn-primary" busy={busy} disabled={changed.length === 0}>
             {changed.length === 0 ? 'Save changes' : changed.length === 1 ? 'Save 1 change' : `Save ${changed.length} changes`}
           </Button>
-          {changed.length === 0 && <span className="muted">Nothing has changed.</span>}
         </div>
       </form>
     </div>

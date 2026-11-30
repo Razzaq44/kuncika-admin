@@ -100,11 +100,11 @@ export function BookingsPage() {
         </label>
       </div>
       <div className="toolbar-actions">
-        <button type="submit" className="btn btn-primary">
-          Apply filters
-        </button>
         <button type="button" className="btn btn-plain" onClick={() => setParams(new URLSearchParams())}>
           Clear filters
+        </button>
+        <button type="submit" className="btn btn-primary">
+          Apply filters
         </button>
       </div>
     </form>

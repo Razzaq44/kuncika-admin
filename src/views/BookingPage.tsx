@@ -69,6 +69,11 @@ function Detail({ booking, refresh }: { booking: AdminBookingDetail; refresh: ()
         <h2 id="next">Next step</h2>
         <p>{nextStep(booking, paid)}</p>
         <div className="actions">
+          {open && can('booking.cancel') && (
+            <button type="button" className="btn btn-danger" onClick={() => setAction('cancel')}>
+              Cancel booking
+            </button>
+          )}
           {booking.status === 'confirmed' && can('booking.pickup') && (
             <button type="button" className="btn btn-primary" onClick={() => setAction('pickup')}>
               Record pickup
@@ -87,11 +92,6 @@ function Detail({ booking, refresh }: { booking: AdminBookingDetail; refresh: ()
           {booking.needs_review && can('refund.override') && (
             <button type="button" className="btn btn-primary" onClick={() => setAction('refund')}>
               Record refund
-            </button>
-          )}
-          {open && can('booking.cancel') && (
-            <button type="button" className="btn btn-danger" onClick={() => setAction('cancel')}>
-              Cancel booking
             </button>
           )}
         </div>
