@@ -8,6 +8,7 @@ import { BookingsPage } from './views/BookingsPage'
 import { LoginPage } from './views/LoginPage'
 import { NotFoundPage } from './views/NotFoundPage'
 import { OverviewPage } from './views/OverviewPage'
+import { SettingsPage } from './views/SettingsPage'
 
 export function App() {
   return (
@@ -20,6 +21,9 @@ export function App() {
             <Route element={<RequirePermission permission="booking.read" />}>
               <Route path="bookings" element={<BookingsPage />} />
               <Route path="bookings/:id" element={<BookingPage />} />
+            </Route>
+            <Route element={<RequirePermission permission="settings.manage" />}>
+              <Route path="settings" element={<SettingsPage />} />
             </Route>
             <Route path="*" element={<NotFoundPage />} />
           </Route>

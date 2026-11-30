@@ -4,6 +4,7 @@ import { asApiError } from '../api/errors'
 import { useAuth } from '../auth/AuthContext'
 import { copyright, product } from '../brand'
 import { Button } from '../components/Button'
+import { ThemeToggle } from '../components/ThemeToggle'
 import { TextField } from '../components/TextField'
 import { usePage } from '../lib/usePage'
 
@@ -41,6 +42,9 @@ export function LoginPage() {
 
   return (
     <div className="login">
+      <div className="login-top">
+        <ThemeToggle />
+      </div>
       <main className="login-grid">
         <section className="login-brand" aria-label={product.name}>
           <p className="login-name">{product.name}</p>

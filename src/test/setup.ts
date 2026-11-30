@@ -9,6 +9,7 @@ afterEach(() => {
   cleanup()
   clearTokens()
   localStorage.clear()
+  document.documentElement.removeAttribute('data-theme')
 })
 
 HTMLDialogElement.prototype.showModal ??= function showModal(this: HTMLDialogElement) {

@@ -6,6 +6,7 @@ export type Profile = Schemas['Profile']
 export type AdminBookingListItem = Schemas['AdminBookingListItem']
 export type AdminBookingDetail = Schemas['AdminBookingDetail']
 export type BookingStatus = Schemas['BookingStatus']
+export type Setting = Schemas['Setting']
 
 export const login = (email: string, password: string) => unwrap(api.POST('/auth/login', { body: { email, password } }))
 
@@ -28,3 +29,7 @@ export const completeBooking = (id: string) => unwrap(api.POST('/admin/bookings/
 export const cancelBooking = (id: string, body: Schemas['AdminCancelRequest']) => unwrap(api.POST('/admin/bookings/{id}/cancel', { params: { path: { id } }, body }))
 
 export const recordRefund = (id: string, body: Schemas['RecordRefundRequest']) => unwrap(api.POST('/admin/bookings/{id}/refund', { params: { path: { id } }, body }))
+
+export const getSettings = (signal?: AbortSignal) => unwrap(api.GET('/settings', { signal }))
+
+export const updateSettings = (values: Record<string, number | string>) => unwrap(api.PUT('/settings', { body: { values } }))
