@@ -1140,7 +1140,8 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    id: components["parameters"]["Id"];
+                    /** @description The car's id or its slug, such as toyota-avanza-2022. */
+                    id: components["parameters"]["CarRef"];
                 };
                 cookie?: never;
             };
@@ -1175,7 +1176,8 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    id: components["parameters"]["Id"];
+                    /** @description The car's id or its slug, such as toyota-avanza-2022. */
+                    id: components["parameters"]["CarRef"];
                 };
                 cookie?: never;
             };
@@ -1224,7 +1226,8 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    id: components["parameters"]["Id"];
+                    /** @description The car's id or its slug, such as toyota-avanza-2022. */
+                    id: components["parameters"]["CarRef"];
                 };
                 cookie?: never;
             };
@@ -1282,7 +1285,8 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    id: components["parameters"]["Id"];
+                    /** @description The car's id or its slug, such as toyota-avanza-2022. */
+                    id: components["parameters"]["CarRef"];
                     photo_id: components["parameters"]["PhotoId"];
                 };
                 cookie?: never;
@@ -1319,7 +1323,8 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    id: components["parameters"]["Id"];
+                    /** @description The car's id or its slug, such as toyota-avanza-2022. */
+                    id: components["parameters"]["CarRef"];
                 };
                 cookie?: never;
             };
@@ -1350,7 +1355,8 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    id: components["parameters"]["Id"];
+                    /** @description The car's id or its slug, such as toyota-avanza-2022. */
+                    id: components["parameters"]["CarRef"];
                 };
                 cookie?: never;
             };
@@ -1399,7 +1405,8 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    id: components["parameters"]["Id"];
+                    /** @description The car's id or its slug, such as toyota-avanza-2022. */
+                    id: components["parameters"]["CarRef"];
                     block_id: components["parameters"]["BlockId"];
                 };
                 cookie?: never;
@@ -4687,6 +4694,8 @@ export interface components {
     };
     parameters: {
         Id: string;
+        /** @description The car's id or its slug, such as toyota-avanza-2022. */
+        CarRef: string;
         PhotoId: string;
         BlockId: string;
         Slug: string;

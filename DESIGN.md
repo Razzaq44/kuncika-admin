@@ -137,3 +137,10 @@ The owner found the back office clean but colorless. The page was 98% neutral wi
 ## Back link underline, cards have a thin shadow (2026-11-30)
 - Only the back link ("Cars", "Promotions") is underlined on hover (P-04); every other hover keeps its tint (menu entries, rows, switches, buttons).
 - Panels and tiles have no border; one thin shadow (`--shadow-card`) lifts them (P-11). Tables and fields keep their 1px border.
+
+## Switch (2026-11-30)
+- One switch for every on/off: a 44 by 24 track, grey when off and the success green when on, with a white thumb that slides (150ms, none under reduced motion) and its word beside it (On/Off, or Active/Inactive for a car). The word is there so state never rests on color alone (C-20). Hover adds a soft halo around the track, not a tint behind the text.
+- On a car's page the switch sits at the top right and replaces the separate status label; a role that cannot write sees the plain label instead.
+
+## Field hints (P-14)
+Hints are kept only where they prevent a mistake and fit on one line. The car form has none except the description's; the plate's uniqueness is reported by the server when it clashes. What the prices mean is one live line under the price fields ("Customers see Rp ... a day, or Rp ... with a driver") with a 16px gap above it.

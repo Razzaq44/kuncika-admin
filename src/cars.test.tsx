@@ -33,7 +33,7 @@ describe('the cars list', () => {
     asStaff({ 'GET /admin/cars': page([car(), car({ id: 'c2', brand: 'Honda', model: 'Brio', plate_number: 'D 9 XY', driver_daily_fee: 0, status: 'inactive' })]) }, manager)
     renderApp('/cars')
     const link = await screen.findByRole('link', { name: 'Toyota Avanza 2022' })
-    expect(link).toHaveAttribute('href', '/cars/c1')
+    expect(link).toHaveAttribute('href', '/cars/toyota-avanza-2022')
     expect(screen.getByText('B 1234 ABC')).toBeInTheDocument()
     expect(screen.getAllByText(/350\.000/)).toHaveLength(2)
     expect(screen.getByText('None')).toBeInTheDocument()
@@ -77,9 +77,9 @@ describe('adding and editing a car', () => {
       {
         'POST /admin/cars': async (request: Request) => {
           body = await request.json()
-          return json(201, { data: car({ id: 'c9', ...body }) })
+          return json(201, { data: car({ id: 'c9', slug: 'suzuki-ertiga-2026', ...body }) })
         },
-        'GET /admin/cars/c9': detail({ id: 'c9', photos: [] }),
+        'GET /admin/cars/suzuki-ertiga-2026': detail({ id: 'c9', slug: 'suzuki-ertiga-2026', photos: [] }),
         'GET /admin/cars/c9/maintenance': json(200, { data: [] }),
       },
       manager,
@@ -90,12 +90,35 @@ describe('adding and editing a car', () => {
     await userEvent.type(screen.getByLabelText('Plate number'), 'B 77 XYZ')
     await userEvent.type(screen.getByLabelText('Seats'), '7')
     await userEvent.type(screen.getByLabelText('Price per day (Rp)'), '400000')
-    expect(screen.getByText(/A customer sees Rp\s?400\.000 a day\./)).toBeInTheDocument()
+    expect(screen.getByText(/Customers see Rp\s?400\.000 a day\./)).toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('Driver per day (Rp, optional)'), '150000')
-    expect(screen.getByText(/or Rp\s?550\.000 a day with a driver/)).toBeInTheDocument()
+    expect(screen.getByText(/or Rp\s?550\.000 with a driver/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Add car' }))
     expect(await screen.findByText('Car added. You can add photos for it below.')).toBeInTheDocument()
     expect(body).toMatchObject({ brand: 'Suzuki', model: 'Ertiga', plate_number: 'B 77 XYZ', seats: 7, daily_rate: 400000, driver_daily_fee: 150000, status: 'active', category: 'city' })
+  })
+
+  it('switches the car off from the top of the page and saves at once', async () => {
+    let body: Record<string, unknown> | undefined
+    asStaff(
+      {
+        'GET /admin/cars/toyota-avanza-2022': detail(),
+        'GET /admin/cars/c1/maintenance': json(200, { data: [] }),
+        'PATCH /admin/cars/c1': async (request: Request) => {
+          body = await request.json()
+          return json(200, { data: car({ ...body }) })
+        },
+      },
+      manager,
+    )
+    renderApp('/cars/toyota-avanza-2022')
+    const head = (await screen.findByRole('heading', { name: 'Toyota Avanza 2022' })).parentElement as HTMLElement
+    expect(within(head).getByText('Active')).toBeInTheDocument()
+    await userEvent.click(within(head).getByRole('switch', { name: 'Offered for rent on the storefront' }))
+    expect(await screen.findByText(/switched off and no longer shows/)).toBeInTheDocument()
+    expect(body).toEqual({ status: 'inactive' })
+    expect(within(head).getByText('Inactive')).toBeInTheDocument()
+    expect(screen.queryByRole('switch', { name: /Offered for rent/, hidden: false, checked: true })).not.toBeInTheDocument()
   })
 
   it('refuses a price that is not a whole number', async () => {
@@ -115,7 +138,7 @@ describe('adding and editing a car', () => {
     let first = true
     asStaff(
       {
-        'GET /admin/cars/c1': detail(),
+        'GET /admin/cars/toyota-avanza-2022': detail(),
         'GET /admin/cars/c1/maintenance': json(200, { data: [] }),
         'PATCH /admin/cars/c1': async (request: Request) => {
           body = await request.json()
@@ -128,7 +151,7 @@ describe('adding and editing a car', () => {
       },
       manager,
     )
-    renderApp('/cars/c1')
+    renderApp('/cars/toyota-avanza-2022')
     const price = await screen.findByLabelText('Price per day (Rp)')
     await userEvent.clear(price)
     await userEvent.type(price, '375000')
@@ -141,8 +164,8 @@ describe('adding and editing a car', () => {
   })
 
   it('shows a car read-only to a role that may not write', async () => {
-    asStaff({ 'GET /admin/cars/c1': detail(), 'GET /admin/cars/c1/maintenance': json(200, { data: [] }) }, ['car.read'])
-    renderApp('/cars/c1')
+    asStaff({ 'GET /admin/cars/toyota-avanza-2022': detail(), 'GET /admin/cars/c1/maintenance': json(200, { data: [] }) }, ['car.read'])
+    renderApp('/cars/toyota-avanza-2022')
     expect(await screen.findByLabelText('Brand')).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Save car' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Block these days' })).not.toBeInTheDocument()
@@ -159,14 +182,14 @@ describe('the photos and the maintenance of a car', () => {
   it('uploads photos and removes one after a question', async () => {
     const calls = asStaff(
       {
-        'GET /admin/cars/c1': detail(),
+        'GET /admin/cars/toyota-avanza-2022': detail(),
         'GET /admin/cars/c1/maintenance': json(200, { data: [] }),
         'POST /admin/cars/c1/photos': json(201, { data: { id: 'p2', url: 'https://img.test/2.jpg', position: 1 } }),
         'DELETE /admin/cars/c1/photos/p1': json(204, null),
       },
       manager,
     )
-    renderApp('/cars/c1')
+    renderApp('/cars/toyota-avanza-2022')
     const photos = await screen.findByRole('region', { name: 'Photos' })
     expect(within(photos).getByText('Main photo')).toBeInTheDocument()
     const file = new File(['x'], 'rear.jpg', { type: 'image/jpeg' })
@@ -182,8 +205,8 @@ describe('the photos and the maintenance of a car', () => {
   })
 
   it('refuses a file that is not an image before sending it', async () => {
-    const calls = asStaff({ 'GET /admin/cars/c1': detail(), 'GET /admin/cars/c1/maintenance': json(200, { data: [] }) }, manager)
-    renderApp('/cars/c1')
+    const calls = asStaff({ 'GET /admin/cars/toyota-avanza-2022': detail(), 'GET /admin/cars/c1/maintenance': json(200, { data: [] }) }, manager)
+    renderApp('/cars/toyota-avanza-2022')
     const photos = await screen.findByRole('region', { name: 'Photos' })
     const input = within(photos).getByLabelText('Add photos')
     await userEvent.upload(input, new File(['x'], 'notes.pdf', { type: 'application/pdf' }), { applyAccept: false })
@@ -195,7 +218,7 @@ describe('the photos and the maintenance of a car', () => {
     let blocks = [{ id: 'm1', start_date: '2026-12-01', end_date: '2026-12-04', reason: 'Service', created_at: '2026-11-01T00:00:00Z' }]
     asStaff(
       {
-        'GET /admin/cars/c1': detail(),
+        'GET /admin/cars/toyota-avanza-2022': detail(),
         'GET /admin/cars/c1/maintenance': () => json(200, { data: blocks }),
         'DELETE /admin/cars/c1/maintenance/m1': () => {
           blocks = []
@@ -204,7 +227,7 @@ describe('the photos and the maintenance of a car', () => {
       },
       manager,
     )
-    renderApp('/cars/c1')
+    renderApp('/cars/toyota-avanza-2022')
     expect(await screen.findByText('1 Dec 2026 to 4 Dec 2026')).toBeInTheDocument()
     expect(screen.getByText('Service')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /Remove the block from 1 Dec 2026/ }))
@@ -216,7 +239,7 @@ describe('the photos and the maintenance of a car', () => {
     let body: Record<string, unknown> | undefined
     asStaff(
       {
-        'GET /admin/cars/c1': detail(),
+        'GET /admin/cars/toyota-avanza-2022': detail(),
         'GET /admin/cars/c1/maintenance': json(200, { data: [] }),
         'POST /admin/cars/c1/maintenance': async (request: Request) => {
           body = await request.json()
@@ -225,7 +248,7 @@ describe('the photos and the maintenance of a car', () => {
       },
       manager,
     )
-    renderApp('/cars/c1')
+    renderApp('/cars/toyota-avanza-2022')
     await screen.findByText('No maintenance is planned.')
     await userEvent.click(screen.getByRole('button', { name: 'Block these days' }))
     expect(await screen.findByText(/Pick the first day and the day the car is back/)).toBeInTheDocument()

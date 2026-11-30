@@ -144,8 +144,29 @@ function Editor({ car: initial }: { car: CarDetail | null }) {
         setNotice('Car saved.')
       } else {
         const result = await createCar(body)
-        navigate(`/cars/${result.data.id}`, { replace: true, state: { notice: 'Car added. You can add photos for it below.' } })
+        navigate(`/cars/${result.data.slug}`, { replace: true, state: { notice: 'Car added. You can add photos for it below.' } })
       }
+    } catch (error) {
+      setProblem(asApiError(error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const switchStatus = async (next: boolean) => {
+    const status = next ? 'active' : 'inactive'
+    if (!car) {
+      set('status', status)
+      return
+    }
+    setNotice(null)
+    setProblem(null)
+    setBusy(true)
+    try {
+      const result = await updateCar(car.id, { status })
+      setCar({ ...car, ...result.data })
+      setDraft((current) => ({ ...current, status: result.data.status }))
+      setNotice(next ? 'The car is offered for rent again.' : 'The car is switched off and no longer shows on the storefront.')
     } catch (error) {
       setProblem(asApiError(error).message)
     } finally {
@@ -160,8 +181,10 @@ function Editor({ car: initial }: { car: CarDetail | null }) {
       </Link>
       <div className="page-head">
         <h1>{car ? `${car.brand} ${car.model} ${car.year}` : 'New car'}</h1>
-        {car && (
-          <span className={`status status-${car.status === 'active' ? 'success' : 'neutral'}`}>{car.status === 'active' ? 'Active' : 'Inactive'}</span>
+        {editable ? (
+          <Switch name="Offered for rent on the storefront" labels={['Active', 'Inactive']} checked={draft.status === 'active'} disabled={busy} onChange={(next) => void switchStatus(next)} />
+        ) : (
+          <span className={`status status-${draft.status === 'active' ? 'success' : 'neutral'}`}>{draft.status === 'active' ? 'Active' : 'Inactive'}</span>
         )}
       </div>
       {notice && <Alert kind="success">{notice}</Alert>}
@@ -174,7 +197,7 @@ function Editor({ car: initial }: { car: CarDetail | null }) {
             <TextField label="Brand" value={draft.brand} maxLength={60} onChange={(event) => set('brand', event.target.value)} />
             <TextField label="Model" value={draft.model} maxLength={60} onChange={(event) => set('model', event.target.value)} />
             <TextField label="Year" inputMode="numeric" value={draft.year} onChange={(event) => set('year', event.target.value)} />
-            <TextField label="Plate number" hint="As on the vehicle registration. It must be unique." value={draft.plate_number} maxLength={15} onChange={(event) => set('plate_number', event.target.value)} />
+            <TextField label="Plate number" value={draft.plate_number} maxLength={15} onChange={(event) => set('plate_number', event.target.value)} />
             <SelectField label="Type" value={draft.category} onChange={(event) => set('category', event.target.value)} options={optionsOf(categoryLabels)} />
             <SelectField label="Transmission" value={draft.transmission} onChange={(event) => set('transmission', event.target.value)} options={optionsOf(transmissionLabels)} />
             <TextField label="Seats" inputMode="numeric" value={draft.seats} onChange={(event) => set('seats', event.target.value)} />
@@ -184,15 +207,14 @@ function Editor({ car: initial }: { car: CarDetail | null }) {
         <h2>Price</h2>
         <fieldset className="plain-fieldset" disabled={!editable}>
           <div className="form-columns">
-            <TextField label="Price per day (Rp)" inputMode="numeric" hint="What a customer pays for each day of self-drive rental." value={draft.daily_rate} onChange={(event) => set('daily_rate', event.target.value)} />
-            <TextField label="Driver per day (Rp, optional)" inputMode="numeric" hint="Added for each day when the rental comes with a driver. Empty means none." value={draft.driver_daily_fee} onChange={(event) => set('driver_daily_fee', event.target.value)} />
+            <TextField label="Price per day (Rp)" inputMode="numeric" value={draft.daily_rate} onChange={(event) => set('daily_rate', event.target.value)} />
+            <TextField label="Driver per day (Rp, optional)" inputMode="numeric" value={draft.driver_daily_fee} onChange={(event) => set('driver_daily_fee', event.target.value)} />
           </div>
-          {draft.daily_rate.trim() !== '' && /^\d+$/.test(draft.daily_rate.trim()) && <p className="muted">A customer sees {formatRupiah(Number(draft.daily_rate.trim()))} a day{draft.driver_daily_fee.trim() !== '' && /^\d+$/.test(draft.driver_daily_fee.trim()) ? `, or ${formatRupiah(Number(draft.daily_rate.trim()) + Number(draft.driver_daily_fee.trim()))} a day with a driver` : ''}.</p>}
+          {draft.daily_rate.trim() !== '' && /^\d+$/.test(draft.daily_rate.trim()) && <p className="price-summary muted">Customers see {formatRupiah(Number(draft.daily_rate.trim()))} a day{draft.driver_daily_fee.trim() !== '' && /^\d+$/.test(draft.driver_daily_fee.trim()) ? `, or ${formatRupiah(Number(draft.daily_rate.trim()) + Number(draft.driver_daily_fee.trim()))} with a driver` : ''}.</p>}
         </fieldset>
         <fieldset className="plain-fieldset" disabled={!editable}>
           <TextAreaField label="Description (optional)" maxLength={2000} hint="Shown on the car's page on the storefront." value={draft.description} onChange={(event) => set('description', event.target.value)} />
         </fieldset>
-        {editable && <Switch name="Offered for rent on the storefront" checked={draft.status === 'active'} onChange={(next) => set('status', next ? 'active' : 'inactive')} />}
         {editable && (
           <div className="save-bar">
             <Link className="btn btn-plain" to="/cars">

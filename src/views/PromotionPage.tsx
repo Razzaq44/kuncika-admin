@@ -166,7 +166,7 @@ function Editor({ promotion: initial }: { promotion: Promotion | null }) {
         <h2>Promotion</h2>
         <div className="form-columns">
           <TextField label="Name" value={draft.name} maxLength={100} onChange={(event) => set('name', event.target.value)} />
-          <TextField label="Voucher code (optional)" hint="Leave empty to apply the discount automatically. 3 to 40 letters, digits, hyphens or underscores." value={draft.code} onChange={(event) => set('code', event.target.value)} />
+          <TextField label="Voucher code (optional)" hint="Empty applies it automatically." value={draft.code} onChange={(event) => set('code', event.target.value)} />
           <SelectField
             label="Discount type"
             value={draft.discount_type}

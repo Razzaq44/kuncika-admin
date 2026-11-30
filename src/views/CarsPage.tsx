@@ -143,7 +143,7 @@ export function CarsPage() {
                 {state.data.data.map((car) => (
                   <tr key={car.id}>
                     <th scope="row" className="cell-name">
-                      <Link to={`/cars/${car.id}`}>
+                      <Link to={`/cars/${car.slug}`}>
                         {car.brand} {car.model} {car.year}
                       </Link>
                       <span className="sub mono">{car.plate_number}</span>
