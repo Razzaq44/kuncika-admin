@@ -2184,6 +2184,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/access-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recent changes to permissions and site colors
+         * @description The latest 50 changes, newest first, with who made each one. A permission change lists the keys it added and removed; a color change says whether the colors were saved or reset.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The entries */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccessLogResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/permissions": {
         parameters: {
             query?: never;
@@ -2193,7 +2234,7 @@ export interface paths {
         };
         /**
          * What each staff role may do
-         * @description Every staff permission with a label and a group, and for each role the keys it holds. The superadmin row is locked and holds every permission.
+         * @description Every staff permission with a label and a group, and for each role the keys it holds. The superadmin row is listed last and can be edited like the others, except that it always keeps `permission.manage`.
          */
         get: {
             parameters: {
@@ -2235,14 +2276,14 @@ export interface paths {
         get?: never;
         /**
          * Replace what a role may do
-         * @description Only `admin` and `management` can be edited (404 for any other role). The list replaces the role's permissions and takes effect at once on this server. `permission.manage` is never grantable. A role may end up with none.
+         * @description Only the staff roles `admin`, `management` and `superadmin` can be edited (404 for any other role). The superadmin always keeps `permission.manage`, so nobody can lock themselves out. The list replaces the role's permissions and takes effect at once on this server. `permission.manage` is never grantable. A role may end up with none.
          */
         put: {
             parameters: {
                 query?: never;
                 header?: never;
                 path: {
-                    role: "admin" | "management";
+                    role: "admin" | "management" | "superadmin";
                 };
                 cookie?: never;
             };
@@ -3693,8 +3734,6 @@ export interface components {
             /** @enum {string} */
             role: "admin" | "management" | "superadmin";
             name: string;
-            /** @description True for the superadmin, whose permissions cannot be edited. */
-            locked: boolean;
             permissions: string[];
         };
         PermissionMatrixResponse: {
@@ -3708,6 +3747,21 @@ export interface components {
         };
         PermissionRoleResponse: {
             data: components["schemas"]["PermissionRole"];
+        };
+        AccessLogEntry: {
+            /** @enum {string} */
+            kind: "permissions" | "theme";
+            /** @description The role, or site for the colors */
+            target: string;
+            detail: {
+                [key: string]: unknown;
+            };
+            changed_by: string;
+            /** Format: date-time */
+            changed_at: string;
+        };
+        AccessLogResponse: {
+            data: components["schemas"]["AccessLogEntry"][];
         };
         PromotionDeleteRequest: {
             ids: string[];

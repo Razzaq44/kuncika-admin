@@ -1,27 +1,29 @@
 import { useEffect, useState } from 'react'
 import { asApiError } from '../api/errors'
 import { getPermissions, replaceRolePermissions, type PermissionMatrix } from '../api/queries'
+import { AccessLog } from '../components/AccessLog'
 import { Alert } from '../components/Alert'
 import { Button } from '../components/Button'
+import { SelectField } from '../components/Fields'
 import { useResource } from '../lib/useResource'
 import { usePage } from '../lib/usePage'
 
-const editable = ['admin', 'management'] as const
-type Editable = (typeof editable)[number]
-type Draft = Record<Editable, string[]>
-
 const lockedKey = 'permission.manage'
 
+type Draft = Record<string, string[]>
+
 function draftOf(matrix: PermissionMatrix): Draft {
-  const pick = (role: Editable) => matrix.roles.find((item) => item.role === role)?.permissions ?? []
-  return { admin: [...pick('admin')], management: [...pick('management')] }
+  return Object.fromEntries(matrix.roles.map((role) => [role.role, [...role.permissions]]))
 }
+
+const differs = (a: string[], b: string[]) => a.length !== b.length || a.some((key) => !b.includes(key))
 
 export function PermissionsPage() {
   usePage('Permissions')
   const { state, reload } = useResource((signal) => getPermissions(signal), [])
   const [saved, setSaved] = useState<Draft | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
+  const [chosen, setChosen] = useState('')
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -30,7 +32,8 @@ export function PermissionsPage() {
     if (state.status !== 'ready') return
     const next = draftOf(state.data.data)
     setSaved(next)
-    setDraft({ admin: [...next.admin], management: [...next.management] })
+    setDraft(draftOf(state.data.data))
+    setChosen((current) => current || state.data.data.roles[0]?.role || '')
   }, [state])
 
   if (state.status === 'loading' || !draft || !saved) {
@@ -61,13 +64,14 @@ export function PermissionsPage() {
   }
 
   const matrix = state.data.data
+  const role = matrix.roles.find((item) => item.role === chosen) ?? matrix.roles[0]
   const groups = [...new Set(matrix.permissions.map((item) => item.group))]
-  const names = Object.fromEntries(matrix.roles.map((role) => [role.role, role.name]))
-  const changes = editable.reduce((total, role) => total + saved[role].filter((key) => !draft[role].includes(key)).length + draft[role].filter((key) => !saved[role].includes(key)).length, 0)
+  const current = draft[role.role] ?? []
+  const changes = saved[role.role].filter((key) => !current.includes(key)).length + current.filter((key) => !saved[role.role].includes(key)).length
 
-  const toggle = (role: Editable, key: string) => {
+  const toggle = (key: string) => {
     setNotice(null)
-    setDraft({ ...draft, [role]: draft[role].includes(key) ? draft[role].filter((item) => item !== key) : [...draft[role], key] })
+    setDraft({ ...draft, [role.role]: current.includes(key) ? current.filter((item) => item !== key) : [...current, key] })
   }
 
   const save = async () => {
@@ -75,11 +79,8 @@ export function PermissionsPage() {
     setProblem(null)
     setNotice(null)
     try {
-      for (const role of editable) {
-        const differs = saved[role].length !== draft[role].length || saved[role].some((key) => !draft[role].includes(key))
-        if (differs) await replaceRolePermissions(role, draft[role])
-      }
-      setNotice('Saved. Everyone with these roles gets the change on their next request.')
+      await replaceRolePermissions(role.role as Parameters<typeof replaceRolePermissions>[0], current)
+      setNotice(`Saved. Everyone with the ${role.name} role gets the change on their next request.`)
       reload()
     } catch (error) {
       setProblem(asApiError(error).message)
@@ -93,72 +94,51 @@ export function PermissionsPage() {
       <div className="page-head">
         <h1>Permissions</h1>
       </div>
-      <p className="measure">Choose what each staff role may do. The superadmin always has everything and cannot be changed. A customer is not a staff role and is not listed.</p>
+      <p className="measure">Pick a role, then choose what it may do. The superadmin always keeps the permission to change permissions, so nobody can lock themselves out. A customer is not a staff role and is not listed.</p>
       {problem && <Alert kind="error">{problem}</Alert>}
       {notice && <Alert kind="success">{notice}</Alert>}
-      <div className="table-wrap" role="region" aria-label="Permissions by role" tabIndex={0}>
-        <table className="table matrix">
-          <caption className="visually-hidden">What each role may do</caption>
-          <thead>
-            <tr>
-              <th scope="col">What it allows</th>
-              {matrix.roles.map((role) => (
-                <th key={role.role} scope="col" className="check-col">
-                  {role.name}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          {groups.map((group) => (
-            <tbody key={group}>
-              <tr className="group-row">
-                <th scope="colgroup" colSpan={matrix.roles.length + 1}>
-                  {group}
-                </th>
-              </tr>
-              {matrix.permissions
-                .filter((item) => item.group === group)
-                .map((item) => (
-                  <tr key={item.key}>
-                    <th scope="row">
+      <div className="panel stack">
+        <SelectField
+          label="Role"
+          value={role.role}
+          onChange={(event) => {
+            setNotice(null)
+            setChosen(event.target.value)
+          }}
+          options={matrix.roles.map((item) => ({ value: item.role, label: differs(saved[item.role], draft[item.role]) ? `${item.name} (unsaved changes)` : item.name }))}
+        />
+        {groups.map((group) => (
+          <fieldset key={group} className="perm-group">
+            <legend>{group}</legend>
+            {matrix.permissions
+              .filter((item) => item.group === group)
+              .map((item) => {
+                const owner = item.key === lockedKey
+                return (
+                  <label key={item.key} className="choice perm-row">
+                    <input type="checkbox" checked={owner ? role.role === 'superadmin' : current.includes(item.key)} disabled={owner} onChange={() => toggle(item.key)} />
+                    <span>
                       {item.label}
                       <span className="sub mono">{item.key}</span>
-                    </th>
-                    {matrix.roles.map((role) => {
-                      const isLocked = role.locked
-                      const never = item.key === lockedKey && !isLocked
-                      const checked = isLocked || (!never && draft[role.role as Editable].includes(item.key))
-                      return (
-                        <td key={role.role} className="check-col">
-                          <label className="check-cell">
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              disabled={isLocked || never}
-                              aria-label={`${names[role.role]}: ${item.label}`}
-                              onChange={() => toggle(role.role as Editable, item.key)}
-                            />
-                          </label>
-                        </td>
-                      )
-                    })}
-                  </tr>
-                ))}
-            </tbody>
-          ))}
-        </table>
+                    </span>
+                  </label>
+                )
+              })}
+          </fieldset>
+        ))}
       </div>
       <p className="muted" role="status">
         {changes === 0 ? 'No changes yet.' : `${changes} ${changes === 1 ? 'change' : 'changes'} not saved.`}
       </p>
       <div className="actions">
-        <button type="button" className="btn btn-plain" disabled={changes === 0 || busy} onClick={() => setDraft({ admin: [...saved.admin], management: [...saved.management] })}>
+        <button type="button" className="btn btn-plain" disabled={changes === 0 || busy} onClick={() => setDraft({ ...draft, [role.role]: [...saved[role.role]] })}>
           Reset changes
         </button>
         <Button type="button" className="btn btn-primary" busy={busy} disabled={changes === 0} onClick={save}>
           Save changes
         </Button>
       </div>
+      <AccessLog matrix={matrix} />
     </div>
   )
 }

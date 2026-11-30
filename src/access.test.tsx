@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { asStaff, json, renderApp } from './test/helpers'
 
@@ -14,14 +14,16 @@ const matrix = () =>
     data: {
       permissions: catalog,
       roles: [
-        { role: 'admin', name: 'Admin', locked: false, permissions: ['booking.read', 'booking.cancel'] },
-        { role: 'management', name: 'Management', locked: false, permissions: [] },
-        { role: 'superadmin', name: 'Superadmin', locked: true, permissions: catalog.map((item) => item.key) },
+        { role: 'admin', name: 'Admin', permissions: ['booking.read', 'booking.cancel'] },
+        { role: 'management', name: 'Management', permissions: [] },
+        { role: 'superadmin', name: 'Superadmin', permissions: catalog.map((item) => item.key) },
       ],
     },
   })
 
 const owner = ['permission.manage', 'appearance.manage']
+
+const logOf = (entries: unknown[] = []) => json(200, { data: entries })
 
 describe('the permissions page', () => {
   it('shows its link only to a role that may change permissions', async () => {
@@ -39,52 +41,73 @@ describe('the permissions page', () => {
     expect(screen.getByRole('link', { name: 'Appearance' })).toHaveAttribute('href', '/appearance')
   })
 
-  it('lists every permission by group with a box for each role, and locks the superadmin', async () => {
-    asStaff({ 'GET /admin/permissions': matrix() }, owner)
+  it('shows one role at a time, chosen from a list, and lets the superadmin switch features off', async () => {
+    asStaff({ 'GET /admin/permissions': matrix(), 'GET /admin/access-log': logOf() }, owner)
     renderApp('/permissions')
-    expect(await screen.findByRole('checkbox', { name: 'Admin: See bookings' })).toBeChecked()
-    expect(screen.getByRole('checkbox', { name: 'Admin: Manage promotions and banners' })).not.toBeChecked()
-    expect(screen.getByRole('checkbox', { name: 'Superadmin: Cancel a booking' })).toBeChecked()
-    expect(screen.getByRole('checkbox', { name: 'Superadmin: Cancel a booking' })).toBeDisabled()
-    expect(screen.getByRole('checkbox', { name: 'Admin: Change what each role may do' })).toBeDisabled()
-    expect(screen.getByRole('checkbox', { name: 'Management: Change what each role may do' })).toBeDisabled()
+    const role = await screen.findByRole('combobox', { name: 'Role' })
+    expect(within(role).getAllByRole('option').map((option) => option.textContent)).toEqual(['Admin', 'Management', 'Superadmin'])
+    expect(screen.getByRole('checkbox', { name: /See bookings/ })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: /Manage promotions and banners/ })).not.toBeChecked()
+    expect(screen.getByRole('checkbox', { name: /Change what each role may do/ })).toBeDisabled()
     expect(screen.getByText('No changes yet.')).toBeInTheDocument()
+
+    await userEvent.selectOptions(role, 'superadmin')
+    expect(screen.getByRole('checkbox', { name: /Cancel a booking/ })).toBeEnabled()
+    expect(screen.getByRole('checkbox', { name: /Change what each role may do/ })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: /Change what each role may do/ })).toBeDisabled()
   })
 
-  it('counts the changes, resets them, and sends only the roles that changed', async () => {
+  it('counts the changes, resets them, and saves only the role on screen', async () => {
     const bodies: Record<string, unknown> = {}
     asStaff(
       {
         'GET /admin/permissions': () => matrix(),
+        'GET /admin/access-log': () => logOf(),
         'PUT /admin/permissions/admin': async (request: Request) => {
           bodies.admin = await request.json()
-          return json(200, { data: { role: 'admin', name: 'Admin', locked: false, permissions: ['booking.read', 'promotion.manage'] } })
+          return json(200, { data: { role: 'admin', name: 'Admin', permissions: ['booking.read', 'promotion.manage'] } })
         },
       },
       owner,
     )
     renderApp('/permissions')
-    await userEvent.click(await screen.findByRole('checkbox', { name: 'Admin: Cancel a booking' }))
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Admin: Manage promotions and banners' }))
+    await userEvent.click(await screen.findByRole('checkbox', { name: /Cancel a booking/ }))
+    await userEvent.click(screen.getByRole('checkbox', { name: /Manage promotions and banners/ }))
     expect(screen.getByText('2 changes not saved.')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Reset changes' }))
     expect(screen.getByText('No changes yet.')).toBeInTheDocument()
-    expect(screen.getByRole('checkbox', { name: 'Admin: Cancel a booking' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: /Cancel a booking/ })).toBeChecked()
 
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Admin: Cancel a booking' }))
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Admin: Manage promotions and banners' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: /Cancel a booking/ }))
+    await userEvent.click(screen.getByRole('checkbox', { name: /Manage promotions and banners/ }))
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Role' }), 'management')
+    expect(screen.getByRole('option', { name: 'Admin (unsaved changes)' })).toBeInTheDocument()
+    expect(screen.getByText('No changes yet.')).toBeInTheDocument()
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Role' }), 'admin')
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
-    expect(await screen.findByText(/Saved\. Everyone with these roles/)).toBeInTheDocument()
+    expect(await screen.findByText(/Saved\. Everyone with the Admin role/)).toBeInTheDocument()
     expect(bodies.admin).toEqual({ permissions: ['booking.read', 'promotion.manage'] })
   })
 
   it('shows the reason when saving fails and keeps the boxes as they were', async () => {
-    asStaff({ 'GET /admin/permissions': matrix(), 'PUT /admin/permissions/management': json(400, { error: { code: 'invalid_request', message: 'unknown permission' } }) }, owner)
+    asStaff({ 'GET /admin/permissions': matrix(), 'GET /admin/access-log': logOf(), 'PUT /admin/permissions/management': json(400, { error: { code: 'invalid_request', message: 'unknown permission' } }) }, owner)
     renderApp('/permissions')
-    await userEvent.click(await screen.findByRole('checkbox', { name: 'Management: See bookings' }))
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Role' }), 'management')
+    await userEvent.click(screen.getByRole('checkbox', { name: /See bookings/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('unknown permission')
-    expect(screen.getByRole('checkbox', { name: 'Management: See bookings' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: /See bookings/ })).toBeChecked()
+  })
+
+  it('lists the recent changes with what was allowed and who made them', async () => {
+    const entries = [
+      { kind: 'permissions', target: 'admin', detail: { added: ['booking.cancel'], removed: [] }, changed_by: 'Owner', changed_at: '2026-11-30T10:00:00Z' },
+      { kind: 'theme', target: 'site', detail: { action: 'reset' }, changed_by: 'Owner', changed_at: '2026-11-30T09:00:00Z' },
+    ]
+    asStaff({ 'GET /admin/permissions': matrix(), 'GET /admin/access-log': logOf(entries) }, owner)
+    renderApp('/permissions')
+    expect(await screen.findByText('Admin: allowed: Cancel a booking')).toBeInTheDocument()
+    expect(screen.getByText('Went back to the built-in colors')).toBeInTheDocument()
   })
 
   it('is closed to a role without the permission', async () => {
@@ -174,7 +197,7 @@ describe('the appearance page', () => {
       owner,
     )
     renderApp('/appearance')
-    expect(await screen.findByLabelText('Primary')).toHaveValue('#1d6b3a')
+    await waitFor(() => expect(screen.getByLabelText('Primary')).toHaveValue('#1d6b3a'))
     await userEvent.click(screen.getByRole('button', { name: 'Use the built-in colors' }))
     expect(screen.getByRole('heading', { name: 'Use the built-in colors again?' })).toBeInTheDocument()
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Use the built-in colors' }))

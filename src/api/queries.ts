@@ -75,7 +75,7 @@ export type ThemeRequest = Schemas['ThemeRequest']
 
 export const getPermissions = (signal?: AbortSignal) => unwrap(api.GET('/admin/permissions', { signal }))
 
-export const replaceRolePermissions = (role: 'admin' | 'management', permissions: string[]) => unwrap(api.PUT('/admin/permissions/{role}', { params: { path: { role } }, body: { permissions } }))
+export const replaceRolePermissions = (role: 'admin' | 'management' | 'superadmin', permissions: string[]) => unwrap(api.PUT('/admin/permissions/{role}', { params: { path: { role } }, body: { permissions } }))
 
 export const getTheme = (signal?: AbortSignal) => unwrap(api.GET('/admin/theme', { signal }))
 
@@ -84,3 +84,7 @@ export const saveTheme = (body: ThemeRequest) => unwrap(api.PUT('/admin/theme', 
 export const resetTheme = () => unwrap(api.DELETE('/admin/theme'))
 
 export const getPublicTheme = (signal?: AbortSignal) => unwrap(api.GET('/theme', { signal }))
+
+export type AccessLogEntry = Schemas['AccessLogEntry']
+
+export const getAccessLog = (signal?: AbortSignal) => unwrap(api.GET('/admin/access-log', { signal }))
