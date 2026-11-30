@@ -136,3 +136,7 @@ export const listMaintenance = (id: string, signal?: AbortSignal) => unwrap(api.
 export const createMaintenance = (id: string, body: { start_date: string; end_date: string; reason?: string }) => unwrap(api.POST('/admin/cars/{id}/maintenance', { params: { path: { id } }, body }))
 
 export const deleteMaintenance = (id: string, blockId: string) => unwrap(api.DELETE('/admin/cars/{id}/maintenance/{block_id}', { params: { path: { id, block_id: blockId } } }))
+
+export const deleteCars = (ids: string[]) => unwrap(api.POST('/admin/cars/delete', { body: { ids } }))
+
+export const deleteCar = (id: string) => unwrap(api.DELETE('/admin/cars/{id}', { params: { path: { id } } }))

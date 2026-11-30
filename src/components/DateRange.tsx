@@ -9,6 +9,7 @@ type Props = {
   start: string
   end: string
   startError?: string
+  hideLabels?: boolean
   onStart: (value: string) => void
   onEnd: (value: string) => void
   onPick: (start: string, end: string) => void
@@ -31,7 +32,7 @@ function daysBetween(start: string, end: string): number {
   return Math.round(((toDate(end) as Date).getTime() - (toDate(start) as Date).getTime()) / 86400000)
 }
 
-export function DateRangeFields({ startLabel, endLabel, start, end, startError, onStart, onEnd, onPick }: Props) {
+export function DateRangeFields({ startLabel, endLabel, start, end, startError, hideLabels, onStart, onEnd, onPick }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
   const [phase, setPhase] = useState<'start' | 'end'>('start')
@@ -76,8 +77,8 @@ export function DateRangeFields({ startLabel, endLabel, start, end, startError, 
 
   return (
     <>
-      <TextField label={startLabel} type="date" value={start} error={startError} onChange={(event) => onStart(event.target.value)} onClick={() => show('start')} onKeyDown={(event) => event.altKey && event.key === 'ArrowDown' && show('start')} />
-      <TextField label={endLabel} type="date" value={end} min={start || undefined} onChange={(event) => onEnd(event.target.value)} onClick={() => show('end')} onKeyDown={(event) => event.altKey && event.key === 'ArrowDown' && show('end')} />
+      <TextField label={startLabel} hideLabel={hideLabels} type="date" value={start} error={startError} onChange={(event) => onStart(event.target.value)} onClick={() => show('start')} onKeyDown={(event) => event.altKey && event.key === 'ArrowDown' && show('start')} />
+      <TextField label={endLabel} hideLabel={hideLabels} type="date" value={end} min={start || undefined} onChange={(event) => onEnd(event.target.value)} onClick={() => show('end')} onKeyDown={(event) => event.altKey && event.key === 'ArrowDown' && show('end')} />
       {open && (
         <div ref={box} className="datepop" role="dialog" aria-label="Choose the dates">
           <DayPicker

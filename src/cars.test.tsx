@@ -261,3 +261,106 @@ describe('the photos and the maintenance of a car', () => {
     expect(body).toEqual({ start_date: '2026-12-01', end_date: '2026-12-03', reason: 'Brakes' })
   })
 })
+
+describe('deleting cars', () => {
+  it('selects cars, asks first, and reports the one that bookings used as kept', async () => {
+    let body: { ids: string[] } | undefined
+    asStaff(
+      {
+        'GET /admin/cars': page([car(), car({ id: 'c2', slug: 'honda-brio-2023', brand: 'Honda', model: 'Brio' })]),
+        'POST /admin/cars/delete': async (request: Request) => {
+          body = await request.json()
+          return json(200, { data: { deleted: ['c1'], skipped: ['c2'] } })
+        },
+      },
+      manager,
+    )
+    renderApp('/cars')
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Select Toyota Avanza 2022' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Honda Brio 2022' }))
+    expect(screen.getByText('2 selected')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Delete 2' }))
+    expect(screen.getByRole('heading', { name: 'Delete 2 cars?' })).toBeInTheDocument()
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete 2 cars' }))
+    expect(await screen.findByText(/1 car deleted\. Kept because bookings used it: Honda Brio/)).toBeInTheDocument()
+    expect(body).toEqual({ ids: ['c1', 'c2'] })
+  })
+
+  it('has no checkboxes for a role that may only look', async () => {
+    asStaff({ 'GET /admin/cars': page([car()]) }, ['car.read'])
+    renderApp('/cars')
+    await screen.findByRole('link', { name: 'Toyota Avanza 2022' })
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+  })
+
+  it('deletes one car from its page and goes back to the list with a note', async () => {
+    const calls = asStaff(
+      {
+        'GET /admin/cars/toyota-avanza-2022': detail(),
+        'GET /admin/cars/c1/maintenance': json(200, { data: [] }),
+        'DELETE /admin/cars/c1': json(204, null),
+        'GET /admin/cars': page([]),
+      },
+      manager,
+    )
+    renderApp('/cars/toyota-avanza-2022')
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete car' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete car' }))
+    expect(await screen.findByText('Toyota Avanza 2022 deleted.')).toBeInTheDocument()
+    expect(calls.some((call) => call.method === 'DELETE' && call.path === '/admin/cars/c1')).toBe(true)
+  })
+
+  it('shows why a car could not be deleted and stays on its page', async () => {
+    asStaff(
+      {
+        'GET /admin/cars/toyota-avanza-2022': detail(),
+        'GET /admin/cars/c1/maintenance': json(200, { data: [] }),
+        'DELETE /admin/cars/c1': json(409, { error: { code: 'car_used', message: 'Bookings used this car, so it cannot be deleted. Switch it off instead' } }),
+      },
+      manager,
+    )
+    renderApp('/cars/toyota-avanza-2022')
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete car' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete car' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Bookings used this car')
+    expect(screen.getByRole('heading', { name: 'Toyota Avanza 2022' })).toBeInTheDocument()
+  })
+
+  it('offers no delete to a role that may not write', async () => {
+    asStaff({ 'GET /admin/cars/toyota-avanza-2022': detail(), 'GET /admin/cars/c1/maintenance': json(200, { data: [] }) }, ['car.read'])
+    renderApp('/cars/toyota-avanza-2022')
+    await screen.findByLabelText('Brand')
+    expect(screen.queryByRole('button', { name: 'Delete car' })).not.toBeInTheDocument()
+  })
+})
+
+describe('the filters of the cars list', () => {
+  it('shows each active filter as a chip that removes only itself, and a way to clear all', async () => {
+    asStaff({ 'GET /admin/cars': page([car()]) }, manager)
+    renderApp('/cars?category=luxury&status=active')
+    const chips = await screen.findByRole('group', { name: 'Active filters' })
+    expect(within(chips).getByRole('button', { name: 'Remove the filter Type: Luxury' })).toBeInTheDocument()
+    expect(within(chips).getByRole('button', { name: 'Remove the filter Status: Active' })).toBeInTheDocument()
+    await userEvent.click(within(chips).getByRole('button', { name: 'Remove the filter Type: Luxury' }))
+    expect(screen.getByLabelText('Type')).toHaveValue('')
+    expect(screen.getByLabelText('Status')).toHaveValue('active')
+    expect(screen.queryByRole('button', { name: 'Clear all' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Remove the filter Status: Active' }))
+    expect(screen.queryByRole('group', { name: 'Active filters' })).not.toBeInTheDocument()
+  })
+
+  it('clears every filter at once', async () => {
+    asStaff({ 'GET /admin/cars': page([car()]) }, manager)
+    renderApp('/cars?q=avanza&status=inactive')
+    await userEvent.click(await screen.findByRole('button', { name: 'Clear all' }))
+    expect(screen.getByLabelText('Search by name or plate')).toHaveValue('')
+    expect(screen.queryByRole('group', { name: 'Active filters' })).not.toBeInTheDocument()
+  })
+
+  it('filters as soon as a type is chosen', async () => {
+    asStaff({ 'GET /admin/cars': page([car()]) }, manager)
+    renderApp('/cars')
+    await userEvent.selectOptions(await screen.findByLabelText('Type'), 'luxury')
+    expect(await screen.findByRole('button', { name: 'Remove the filter Type: Luxury' })).toBeInTheDocument()
+  })
+})

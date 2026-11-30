@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ApiError, asApiError } from '../api/errors'
-import { createCar, createMaintenance, deleteCarPhoto, deleteMaintenance, getCar, listMaintenance, updateCar, uploadCarPhoto, type Car, type CarDetail, type CarPhoto, type CarRequest, type MaintenanceBlock } from '../api/queries'
+import { createCar, createMaintenance, deleteCar, deleteCarPhoto, deleteMaintenance, getCar, listMaintenance, updateCar, uploadCarPhoto, type Car, type CarDetail, type CarPhoto, type CarRequest, type MaintenanceBlock } from '../api/queries'
 import { useAuth } from '../auth/AuthContext'
 import { Alert } from '../components/Alert'
 import { Button } from '../components/Button'
@@ -153,6 +153,21 @@ function Editor({ car: initial }: { car: CarDetail | null }) {
     }
   }
 
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const removeCar = async () => {
+    if (!car) return
+    setBusy(true)
+    setProblem(null)
+    try {
+      await deleteCar(car.id)
+      navigate('/cars', { state: { notice: `${car.brand} ${car.model} ${car.year} deleted.` } })
+    } catch (error) {
+      setProblem(asApiError(error).message)
+      setConfirmingDelete(false)
+      setBusy(false)
+    }
+  }
+
   const switchStatus = async (next: boolean) => {
     const status = next ? 'active' : 'inactive'
     if (!car) {
@@ -231,6 +246,30 @@ function Editor({ car: initial }: { car: CarDetail | null }) {
         <>
           <PhotosPanel car={car} editable={editable} onChange={(photos) => setCar({ ...car, photos })} />
           <MaintenancePanel car={car} editable={can('maintenance.write')} />
+          {editable && (
+            <section className="panel stack" aria-labelledby="delete-title">
+              <h2 id="delete-title">Delete this car</h2>
+              <p className="muted">A car that no booking used can be deleted, with its photos and maintenance days. If bookings used it, switch it off instead.</p>
+              <div className="save-bar">
+                <button type="button" className="btn btn-danger" onClick={() => setConfirmingDelete(true)}>
+                  Delete car
+                </button>
+              </div>
+            </section>
+          )}
+          {confirmingDelete && (
+            <Dialog title={`Delete ${car.brand} ${car.model} ${car.year}?`} onClose={() => setConfirmingDelete(false)}>
+              <p>Its photos, maintenance days and any promotion made only for it go with it. This cannot be undone.</p>
+              <div className="dialog-actions">
+                <button type="button" className="btn btn-plain" onClick={() => setConfirmingDelete(false)}>
+                  Keep it
+                </button>
+                <Button type="button" className="btn btn-danger" busy={busy} onClick={() => void removeCar()}>
+                  Delete car
+                </Button>
+              </div>
+            </Dialog>
+          )}
         </>
       ) : (
         <p className="muted">Add the car first; then you can add its photos and block it for maintenance.</p>

@@ -1127,6 +1127,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/cars/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete several cars at once
+         * @description Deletes the cars no booking ever used, with their photos (the stored files too), maintenance blocks and any promotion made for that one car. The others are left alone and come back in `skipped`, together with any id that does not exist; switch those off instead.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CarDeleteRequest"];
+                };
+            };
+            responses: {
+                /** @description What was deleted and what was left */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CarDeleteResponse"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/cars/{id}": {
         parameters: {
             query?: never;
@@ -1163,7 +1209,35 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete a car
+         * @description Only a car no booking ever used can be deleted (`409 car_used` otherwise; switch it off instead). Its photos, maintenance blocks and any promotion made for that one car go with it.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description The car's id or its slug, such as toyota-avanza-2022. */
+                    id: components["parameters"]["CarRef"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+            };
+        };
         options?: never;
         head?: never;
         /**
@@ -3888,6 +3962,15 @@ export interface components {
         };
         TodayQueuesResponse: {
             data: components["schemas"]["TodayQueues"];
+        };
+        CarDeleteRequest: {
+            ids: string[];
+        };
+        CarDeleteResponse: {
+            data: {
+                deleted: string[];
+                skipped: string[];
+            };
         };
         PromotionDeleteRequest: {
             ids: string[];

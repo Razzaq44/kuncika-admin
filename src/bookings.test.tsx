@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { asStaff, detail, json, list, listItem, renderApp } from './test/helpers'
 
@@ -41,30 +41,45 @@ describe('the booking list', () => {
     expect(search).toContain('per_page=50')
   })
 
-  it('applies the typed filters and goes back to the first page', async () => {
+  it('filters as soon as a status is chosen or a search is typed, and goes back to the first page', async () => {
     const seen: string[] = []
     asStaff({ 'GET /admin/bookings': (request) => (seen.push(new URL(request.url).search), list([listItem()], { total: 45 })) })
     renderApp('/bookings?page=2')
     await screen.findByRole('link', { name: 'RC-20261130-ABCDEF' })
-    await userEvent.type(screen.getByLabelText('Search'), 'budi')
     await userEvent.selectOptions(screen.getByLabelText('Status'), 'held')
-    await userEvent.click(screen.getByRole('button', { name: 'Apply filters' }))
-    await screen.findByText(/of 45 bookings/)
-    const last = seen[seen.length - 1]
-    expect(last).toContain('q=budi')
-    expect(last).toContain('status=held')
-    expect(last).not.toMatch(/[?&]page=2/)
+    await waitFor(() => expect(seen[seen.length - 1]).toContain('status=held'))
+    await userEvent.type(screen.getByLabelText('Search by code, name or email'), 'budi')
+    await waitFor(() => expect(seen[seen.length - 1]).toContain('q=budi'))
+    expect(seen[seen.length - 1]).not.toMatch(/[?&]page=2/)
+    expect(screen.getByRole('button', { name: 'Remove the filter Status: Waiting for payment' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Remove the filter Search: budi' })).toBeInTheDocument()
   })
 
-  it('wants both dates or neither', async () => {
-    const calls = asStaff({ 'GET /admin/bookings': list([listItem()]) })
+  it('waits for both dates before filtering, and applies once they are there', async () => {
+    const seen: string[] = []
+    asStaff({ 'GET /admin/bookings': (request) => (seen.push(new URL(request.url).search), list([listItem()])) })
     renderApp('/bookings')
     await screen.findByRole('link', { name: 'RC-20261130-ABCDEF' })
-    const before = calls.length
-    await userEvent.type(screen.getByLabelText('Rental overlaps from'), '2027-02-01')
-    await userEvent.click(screen.getByRole('button', { name: 'Apply filters' }))
-    expect(await screen.findByText('Enter both dates or neither.')).toBeInTheDocument()
-    expect(calls.length).toBe(before)
+    const before = seen.length
+    await userEvent.type(screen.getByLabelText('Rental from'), '2027-02-01')
+    expect(await screen.findByText('Add the last date to filter.')).toBeInTheDocument()
+    expect(seen.length).toBe(before)
+    await userEvent.type(screen.getByLabelText('Rental until'), '2027-02-28')
+    await waitFor(() => expect(seen[seen.length - 1]).toContain('from=2027-02-01'))
+    expect(seen[seen.length - 1]).toContain('to=2027-02-28')
+    expect(screen.getByRole('button', { name: 'Remove the filter Rental: 1 Feb 2027 to 28 Feb 2027' })).toBeInTheDocument()
+  })
+
+  it('removes the manual refund filter from its chip', async () => {
+    const seen: string[] = []
+    asStaff({ 'GET /admin/bookings': (request) => (seen.push(new URL(request.url).search), list([listItem()])) })
+    renderApp('/bookings')
+    await screen.findByRole('link', { name: 'RC-20261130-ABCDEF' })
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Needs a manual refund' }))
+    await waitFor(() => expect(seen[seen.length - 1]).toContain('review=true'))
+    await userEvent.click(screen.getByRole('button', { name: 'Remove the filter Needs a manual refund' }))
+    await waitFor(() => expect(seen[seen.length - 1]).not.toContain('review'))
+    expect(screen.getByRole('checkbox', { name: 'Needs a manual refund' })).not.toBeChecked()
   })
 
   it('pages with chevron buttons that keep their names', async () => {
@@ -101,7 +116,7 @@ describe('the booking list', () => {
     await screen.findByRole('link', { name: 'RC-20261130-ABCDEF' })
     expect(screen.queryByLabelText('Search')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Filters' }))
-    expect(screen.getByLabelText('Search')).toBeInTheDocument()
+    expect(screen.getByLabelText('Search by code, name or email')).toBeInTheDocument()
   })
 
   it('opens the folded filters when a filter is active and counts them', async () => {
@@ -110,7 +125,7 @@ describe('the booking list', () => {
     renderApp('/bookings?status=held&q=budi')
     await screen.findByRole('link', { name: 'RC-20261130-ABCDEF' })
     expect(screen.getByRole('button', { name: 'Filters (2)' })).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByLabelText('Search')).toHaveValue('budi')
+    expect(screen.getByLabelText('Search by code, name or email')).toHaveValue('budi')
   })
 
   it('keeps the area closed for a role without booking access and hides its link', async () => {
@@ -296,13 +311,13 @@ describe('the date calendar in the booking filter', () => {
     renderApp('/bookings?from=2027-02-01&to=2027-02-05')
     await screen.findByRole('link', { name: 'RC-20261130-ABCDEF' })
     expect(screen.queryByRole('dialog', { name: 'Choose the dates' })).not.toBeInTheDocument()
-    await userEvent.click(screen.getByLabelText('Rental overlaps from'))
+    await userEvent.click(screen.getByLabelText('Rental from'))
     expect(screen.getByRole('dialog', { name: 'Choose the dates' })).toBeInTheDocument()
     await userEvent.click(day('2027-02-10'))
-    expect(screen.getByLabelText('Rental overlaps from')).toHaveValue('2027-02-10')
+    expect(screen.getByLabelText('Rental from')).toHaveValue('2027-02-10')
     expect(screen.getByText('Now pick the last day')).toBeInTheDocument()
     await userEvent.click(day('2027-02-14'))
-    expect(screen.getByLabelText('until (not included)')).toHaveValue('2027-02-14')
+    expect(screen.getByLabelText('Rental until')).toHaveValue('2027-02-14')
     expect(screen.queryByRole('dialog', { name: 'Choose the dates' })).not.toBeInTheDocument()
   })
 
@@ -311,7 +326,7 @@ describe('the date calendar in the booking filter', () => {
     asStaff({ 'GET /admin/bookings': list([listItem()]) })
     renderApp('/bookings')
     await screen.findByRole('link', { name: 'RC-20261130-ABCDEF' })
-    await userEvent.click(screen.getByLabelText('Rental overlaps from'))
+    await userEvent.click(screen.getByLabelText('Rental from'))
     expect(screen.queryByRole('dialog', { name: 'Choose the dates' })).not.toBeInTheDocument()
   })
 })

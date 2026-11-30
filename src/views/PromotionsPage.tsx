@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { asApiError } from '../api/errors'
 import { deletePromotions, listPromotions, type Promotion, type PromotionFilters } from '../api/queries'
+import { ActiveFilters } from '../components/ActiveFilters'
 import { Alert } from '../components/Alert'
 import { Button } from '../components/Button'
 import { Dialog } from '../components/Dialog'
@@ -52,12 +53,29 @@ export function PromotionsPage() {
     if (allBox.current) allBox.current.indeterminate = selected.length > 0 && !allSelected
   }, [selected, allSelected])
 
+  const applyWith = (changes: { q?: string; status?: string }) => {
+    const next = new URLSearchParams()
+    const nextQ = (changes.q ?? draftQ).trim()
+    const nextStatus = changes.status ?? draftStatus
+    if (nextQ) next.set('q', nextQ)
+    if (nextStatus) next.set('status', nextStatus)
+    setParams(next)
+  }
   const apply = (event: FormEvent) => {
     event.preventDefault()
-    const next = new URLSearchParams()
-    if (draftQ.trim()) next.set('q', draftQ.trim())
-    if (draftStatus) next.set('status', draftStatus)
-    setParams(next)
+    applyWith({})
+  }
+  useEffect(() => {
+    if (draftQ.trim() === q) return
+    const timer = setTimeout(() => applyWith({}), 400)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftQ])
+  const removeFilter = (name: string) => {
+    const copy = new URLSearchParams(params)
+    copy.delete(name)
+    copy.delete('page')
+    setParams(copy)
   }
   const goTo = (next: number) => {
     const copy = new URLSearchParams(params)
@@ -105,27 +123,29 @@ export function PromotionsPage() {
           New promotion
         </Link>
       </div>
-      <form className="panel toolbar-inline" onSubmit={apply} noValidate>
+      <form className="filters" role="search" aria-label="Filter the promotions" onSubmit={apply} noValidate>
         <TextField label="Search by name or code" type="search" value={draftQ} onChange={(event) => setDraftQ(event.target.value)} />
         <SelectField
           label="Status"
           value={draftStatus}
-          onChange={(event) => setDraftStatus(event.target.value)}
+          onChange={(event) => {
+            setDraftStatus(event.target.value)
+            applyWith({ status: event.target.value })
+          }}
           options={[
             { value: '', label: 'All' },
             { value: 'active', label: 'Active' },
             { value: 'inactive', label: 'Inactive' },
           ]}
         />
-        <div className="toolbar-actions">
-          <button type="button" className="btn btn-plain" onClick={() => setParams(new URLSearchParams())}>
-            Clear filters
-          </button>
-          <button type="submit" className="btn btn-primary">
-            Apply filters
-          </button>
-        </div>
       </form>
+      <ActiveFilters
+        items={[
+          ...(q ? [{ label: `Search: ${q}`, onRemove: () => removeFilter('q') }] : []),
+          ...(status ? [{ label: `Status: ${status === 'active' ? 'Active' : 'Inactive'}`, onRemove: () => removeFilter('status') }] : []),
+        ]}
+        onClear={() => setParams(new URLSearchParams())}
+      />
 
       {problem && <Alert kind="error">{problem}</Alert>}
       {notice && <Alert kind="success">{notice}</Alert>}

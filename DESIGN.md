@@ -144,3 +144,10 @@ The owner found the back office clean but colorless. The page was 98% neutral wi
 
 ## Field hints (P-14)
 Hints are kept only where they prevent a mistake and fit on one line. The car form has none except the description's; the plate's uniqueness is reported by the server when it clashes. What the prices mean is one live line under the price fields ("Customers see Rp ... a day, or Rp ... with a driver") with a 16px gap above it.
+
+## Deleting cars (2026-11-30)
+- The Cars list has checkboxes (for `car.write`), a selection bar and a confirm dialog that lists the cars, like Promotions. A car's own page ends with a "Delete this car" panel and the same question. A car that bookings used is kept and reported; the dialog says to switch it off instead, and that photos, maintenance days and a promotion made only for that car go with it.
+
+## Filters apply as you choose (2026-11-30)
+- The Cars and Promotions filters are one flat row on the page, no tinted box and no Apply button: choosing a type or status filters at once, typing in the search filters after a short pause (or Enter), and the filters in use show as removable chips under the row ("Type: Luxury ×", "Status: Active ×"), with "Clear all" only when there are two or more, so nothing appears in the filter row itself and the fields never shift. The URL keeps the filters, as before. The Bookings filter works the same way: search, status and the rental period (one group titled "Rental period" holding two date fields side by side, so they never part onto separate rows; applied once both dates are there, the last day not included; each field keeps a hidden "Rental from" / "Rental until" label for screen readers) sit in one flat row with the "Needs a manual refund" checkbox under them, every filter in use is a chip, and there is no Apply button and no field hint. On a narrow screen the whole row still folds behind a Filters button.
+- The Type column of the cars table stays on one line per row instead of breaking words.

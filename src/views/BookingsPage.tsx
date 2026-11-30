@@ -1,6 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useId, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { listBookings, type BookingFilters, type BookingStatus } from '../api/queries'
+import { ActiveFilters } from '../components/ActiveFilters'
 import { Alert } from '../components/Alert'
 import { DateRangeFields } from '../components/DateRange'
 import { SelectField } from '../components/Fields'
@@ -27,6 +28,7 @@ export function BookingsPage() {
   const [draft, setDraft] = useState<Draft>(applied)
   const [dateProblem, setDateProblem] = useState<string | null>(null)
   const wide = useWide()
+  const periodId = useId()
 
   const key = params.toString()
   useEffect(() => {
@@ -56,66 +58,100 @@ export function BookingsPage() {
     setParams(next)
   }
 
+  const apply = (next: Draft) => {
+    const query = new URLSearchParams()
+    if (next.q.trim()) query.set('q', next.q.trim())
+    if (next.status) query.set('status', next.status)
+    if (next.review) query.set('review', '1')
+    if (next.from && next.to) {
+      query.set('from', next.from)
+      query.set('to', next.to)
+    }
+    if (perPage !== pageSizes[0]) query.set('per_page', String(perPage))
+    setParams(query)
+  }
+
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    if ((draft.from === '') !== (draft.to === '')) {
-      setDateProblem('Enter both dates or neither.')
-      return
-    }
-    if (draft.from !== '' && draft.to <= draft.from) {
-      setDateProblem('The last date must be after the first.')
-      return
-    }
-    const next = new URLSearchParams()
-    if (draft.q.trim()) next.set('q', draft.q.trim())
-    if (draft.status) next.set('status', draft.status)
-    if (draft.review) next.set('review', '1')
-    if (draft.from && draft.to) {
-      next.set('from', draft.from)
-      next.set('to', draft.to)
-    }
-    if (perPage !== pageSizes[0]) next.set('per_page', String(perPage))
-    setParams(next)
+    apply(draft)
   }
+
+  useEffect(() => {
+    if (draft.q.trim() === applied.q) return
+    const timer = setTimeout(() => apply(draft), 400)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft.q])
+
+  useEffect(() => {
+    const incomplete = (draft.from === '') !== (draft.to === '')
+    setDateProblem(incomplete && draft.from !== '' ? 'Add the last date to filter.' : draft.from !== '' && draft.to !== '' && draft.to <= draft.from ? 'The last date must be after the first.' : null)
+    if (incomplete || (draft.from !== '' && draft.to <= draft.from)) return
+    if (draft.from === applied.from && draft.to === applied.to) return
+    apply(draft)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft.from, draft.to])
+
+  const removeFilter = (...names: string[]) => {
+    const query = new URLSearchParams(params)
+    names.forEach((name) => query.delete(name))
+    query.delete('page')
+    setParams(query)
+  }
+  const chips = [
+    ...(applied.q ? [{ label: `Search: ${applied.q}`, onRemove: () => removeFilter('q') }] : []),
+    ...(applied.status ? [{ label: `Status: ${bookingStatusLabels[applied.status as BookingStatus] ?? applied.status}`, onRemove: () => removeFilter('status') }] : []),
+    ...(applied.from && applied.to ? [{ label: `Rental: ${formatDate(applied.from)} to ${formatDate(applied.to)}`, onRemove: () => removeFilter('from', 'to') }] : []),
+    ...(applied.review ? [{ label: 'Needs a manual refund', onRemove: () => removeFilter('review') }] : []),
+  ]
 
   const meta = state.status === 'ready' ? state.data.meta : null
   const first = meta && meta.total > 0 ? (meta.page - 1) * meta.per_page + 1 : 0
   const last = meta ? Math.min(meta.page * meta.per_page, meta.total) : 0
 
   const filterForm = (
-    <form id="filters" className="panel toolbar" onSubmit={submit} noValidate>
-      <TextField label="Search" type="search" hint="Booking code, customer name or email." value={draft.q} onChange={(event) => setDraft({ ...draft, q: event.target.value })} />
+    <form id="filters" className="filters" role="search" aria-label="Filter the bookings" onSubmit={submit} noValidate>
+      <TextField label="Search by code, name or email" type="search" value={draft.q} onChange={(event) => setDraft({ ...draft, q: event.target.value })} />
       <SelectField
         label="Status"
         value={draft.status}
-        onChange={(event) => setDraft({ ...draft, status: event.target.value })}
+        onChange={(event) => {
+          const next = { ...draft, status: event.target.value }
+          setDraft(next)
+          apply(next)
+        }}
         options={[{ value: '', label: 'All statuses' }, ...bookingStatuses.map((value) => ({ value, label: bookingStatusLabels[value] }))]}
       />
-      <DateRangeFields
-        startLabel="Rental overlaps from"
-        endLabel="until (not included)"
-        start={draft.from}
-        end={draft.to}
-        startError={dateProblem ?? undefined}
-        onStart={(value) => setDraft({ ...draft, from: value })}
-        onEnd={(value) => setDraft({ ...draft, to: value })}
-        onPick={(from, to) => setDraft({ ...draft, from, to })}
-      />
-      <div className="field">
-        <span className="field-label">Refunds</span>
-        <label className="choice">
-          <input type="checkbox" checked={draft.review} onChange={(event) => setDraft({ ...draft, review: event.target.checked })} />
-          Needs a manual refund
-        </label>
+      <div className="field date-range" role="group" aria-labelledby={periodId}>
+        <span id={periodId} className="field-label">
+          Rental period
+        </span>
+        <div className="date-range-inputs">
+          <DateRangeFields
+            startLabel="Rental from"
+            endLabel="Rental until"
+            hideLabels
+            start={draft.from}
+            end={draft.to}
+            onStart={(value) => setDraft({ ...draft, from: value })}
+            onEnd={(value) => setDraft({ ...draft, to: value })}
+            onPick={(from, to) => setDraft({ ...draft, from, to })}
+          />
+        </div>
+        {dateProblem && <p className="field-error">{dateProblem}</p>}
       </div>
-      <div className="toolbar-actions">
-        <button type="button" className="btn btn-plain" onClick={() => setParams(new URLSearchParams())}>
-          Clear filters
-        </button>
-        <button type="submit" className="btn btn-primary">
-          Apply filters
-        </button>
-      </div>
+      <label className="choice filters-check">
+        <input
+          type="checkbox"
+          checked={draft.review}
+          onChange={(event) => {
+            const next = { ...draft, review: event.target.checked }
+            setDraft(next)
+            apply(next)
+          }}
+        />
+        Needs a manual refund
+      </label>
     </form>
   )
 
@@ -132,6 +168,8 @@ export function BookingsPage() {
           {expanded && filterForm}
         </div>
       )}
+
+      <ActiveFilters items={chips} onClear={() => setParams(new URLSearchParams())} />
 
       <div className="list-head">
         <p className="muted" aria-live="polite">
