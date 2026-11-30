@@ -7,6 +7,8 @@ export type AdminBookingListItem = Schemas['AdminBookingListItem']
 export type AdminBookingDetail = Schemas['AdminBookingDetail']
 export type BookingStatus = Schemas['BookingStatus']
 export type Setting = Schemas['Setting']
+export type Promotion = Schemas['AdminPromotion']
+export type PromotionBanner = Schemas['AdminPromotionBanner']
 
 export const login = (email: string, password: string) => unwrap(api.POST('/auth/login', { body: { email, password } }))
 
@@ -33,3 +35,34 @@ export const recordRefund = (id: string, body: Schemas['RecordRefundRequest']) =
 export const getSettings = (signal?: AbortSignal) => unwrap(api.GET('/settings', { signal }))
 
 export const updateSettings = (values: Record<string, number | string>) => unwrap(api.PUT('/settings', { body: { values } }))
+
+export type PromotionFilters = { status?: 'active' | 'inactive'; q?: string; page?: number; per_page?: number }
+
+export const listPromotions = (query: PromotionFilters, signal?: AbortSignal) => unwrap(api.GET('/admin/promotions', { params: { query }, signal }))
+
+export const getPromotion = (id: string, signal?: AbortSignal) => unwrap(api.GET('/admin/promotions/{id}', { params: { path: { id } }, signal }))
+
+export const createPromotion = (body: Schemas['PromotionRequest']) => unwrap(api.POST('/admin/promotions', { body }))
+
+export const replacePromotion = (id: string, body: Schemas['PromotionRequest']) => unwrap(api.PUT('/admin/promotions/{id}', { params: { path: { id } }, body }))
+
+export const setPromotionBanner = (id: string, body: Schemas['PromotionBannerRequest']) => unwrap(api.PUT('/admin/promotions/{id}/banner', { params: { path: { id } }, body }))
+
+export const removePromotionBanner = (id: string) => unwrap(api.DELETE('/admin/promotions/{id}/banner', { params: { path: { id } } }))
+
+export const setPromotionStatus = (id: string, status: 'active' | 'inactive') => unwrap(api.PATCH('/admin/promotions/{id}', { params: { path: { id } }, body: { status } }))
+
+export const uploadBannerImage = (id: string, file: File) =>
+  unwrap(
+    api.POST('/admin/promotions/{id}/banner/image', {
+      params: { path: { id } },
+      body: { file: file as unknown as string },
+      bodySerializer: () => {
+        const form = new FormData()
+        form.append('file', file)
+        return form
+      },
+    }),
+  )
+
+export const removeBannerImage = (id: string) => unwrap(api.DELETE('/admin/promotions/{id}/banner/image', { params: { path: { id } } }))

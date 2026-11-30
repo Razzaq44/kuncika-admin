@@ -12,7 +12,6 @@ const groupTitles: Record<string, string> = {
   booking: 'Bookings',
   refund: 'Refunds',
   email: 'Email',
-  storefront: 'Storefront banner',
   commission: 'Commission',
 }
 
@@ -29,10 +28,6 @@ const settingLabels: Record<string, string> = {
   'commission.flat_fee': 'Commission flat fee (Rp)',
   'commission.due_days': 'Statement due after (days)',
   'email.footer': 'Email footer',
-  'storefront.banner_title': 'Banner headline',
-  'storefront.banner_text': 'Banner text',
-  'storefront.banner_link': 'Banner link',
-  'storefront.banner_link_label': 'Banner button label',
 }
 
 function labelOf(key: string): string {
@@ -81,6 +76,12 @@ export function SettingsPage() {
   const list = settings ?? []
   const changed = list.filter((setting) => draft[setting.key] !== String(setting.value))
   const groups = [...new Set(list.map((setting) => groupOf(setting.key)))]
+
+  const reset = () => {
+    load(list)
+    setNotice(null)
+    setProblem(null)
+  }
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -136,6 +137,9 @@ export function SettingsPage() {
         ))}
         <div className="save-bar">
           {changed.length === 0 && <span className="muted">Nothing has changed.</span>}
+          <button type="button" className="btn btn-plain" onClick={reset} disabled={changed.length === 0 || busy}>
+            Reset changes
+          </button>
           <Button type="submit" className="btn btn-primary" busy={busy} disabled={changed.length === 0}>
             {changed.length === 0 ? 'Save changes' : changed.length === 1 ? 'Save 1 change' : `Save ${changed.length} changes`}
           </Button>

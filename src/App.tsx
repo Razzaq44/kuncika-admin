@@ -8,6 +8,8 @@ import { BookingsPage } from './views/BookingsPage'
 import { LoginPage } from './views/LoginPage'
 import { NotFoundPage } from './views/NotFoundPage'
 import { OverviewPage } from './views/OverviewPage'
+import { PromotionPage } from './views/PromotionPage'
+import { PromotionsPage } from './views/PromotionsPage'
 import { SettingsPage } from './views/SettingsPage'
 
 export function App() {
@@ -21,6 +23,11 @@ export function App() {
             <Route element={<RequirePermission permission="booking.read" />}>
               <Route path="bookings" element={<BookingsPage />} />
               <Route path="bookings/:id" element={<BookingPage />} />
+            </Route>
+            <Route element={<RequirePermission permission="promotion.manage" />}>
+              <Route path="promotions" element={<PromotionsPage />} />
+              <Route path="promotions/new" element={<PromotionPage />} />
+              <Route path="promotions/:id" element={<PromotionPage />} />
             </Route>
             <Route element={<RequirePermission permission="settings.manage" />}>
               <Route path="settings" element={<SettingsPage />} />

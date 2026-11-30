@@ -22,7 +22,8 @@ export const permissionLabels: Record<string, string> = {
   'driver_block.write': 'Block a driver',
   'report.revenue.read': 'Revenue reports',
   'report.fleet.read': 'Fleet reports',
-  'settings.manage': 'Business settings and the storefront banner',
+  'settings.manage': 'Business settings',
+  'promotion.manage': 'Promotions, vouchers and their storefront banners',
   'commission.read': 'View commission',
   'commission.bill': 'Issue commission statements',
 }

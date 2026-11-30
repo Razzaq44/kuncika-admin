@@ -7,7 +7,7 @@ const setting = (overrides: Record<string, unknown>) => ({ key: 'booking.max_ren
 const catalog = () => [
   setting({}),
   setting({ key: 'refund.full_percent', value: 100, default: 100, min: 0, max: 100, description: 'Refund with three or more days to go.' }),
-  setting({ key: 'storefront.banner_title', type: 'text', value: '', default: '', min: undefined, max: undefined, max_length: 80, description: 'Headline of the promotion banner. Empty hides it.' }),
+  setting({ key: 'email.footer', type: 'text', value: '', default: '', min: undefined, max: undefined, max_length: 200, description: 'One line added to every email. Empty adds nothing.' }),
 ]
 
 const open = (routes: Record<string, never> = {}) => {
@@ -126,10 +126,10 @@ describe('the settings page', () => {
     open()
     expect(await screen.findByRole('heading', { name: 'Bookings' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Refunds' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Storefront banner' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Email' })).toBeInTheDocument()
     expect(screen.getByLabelText('Longest rental (days)')).toHaveValue('14')
     expect(screen.getByText(/The longest rental a customer can book\. Between 1 and 60\./)).toBeInTheDocument()
-    expect(screen.getByText(/Up to 80 characters\./)).toBeInTheDocument()
+    expect(screen.getByText(/Up to 200 characters\./)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled()
   })
 
@@ -173,6 +173,36 @@ describe('the settings page', () => {
     expect(field).toHaveValue('40')
   })
 
+  it('resets every unsaved edit to the saved values without calling the API', async () => {
+    const calls = open()
+    const days = await screen.findByLabelText('Longest rental (days)')
+    const footer = screen.getByLabelText('Email footer')
+    expect(screen.getByRole('button', { name: 'Reset changes' })).toBeDisabled()
+    await userEvent.clear(days)
+    await userEvent.type(days, '30')
+    await userEvent.type(footer, 'Big sale')
+    const before = calls.length
+    await userEvent.click(screen.getByRole('button', { name: 'Reset changes' }))
+    expect(days).toHaveValue('14')
+    expect(footer).toHaveValue('')
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Reset changes' })).toBeDisabled()
+    expect(calls.length).toBe(before)
+  })
+
+  it('resets back to the last saved values after a save, not to the first load', async () => {
+    open({ 'PUT /settings': json(200, { data: catalog().map((item) => (item.key === 'booking.max_rental_days' ? { ...item, value: 21 } : item)) }) } as never)
+    const days = await screen.findByLabelText('Longest rental (days)')
+    await userEvent.clear(days)
+    await userEvent.type(days, '21')
+    await userEvent.click(screen.getByRole('button', { name: 'Save 1 change' }))
+    await screen.findByText('Setting saved. It applies from the next request.')
+    await userEvent.clear(days)
+    await userEvent.type(days, '40')
+    await userEvent.click(screen.getByRole('button', { name: 'Reset changes' }))
+    expect(days).toHaveValue('21')
+  })
+
   it('puts a setting back to its default with one button', async () => {
     open()
     const field = await screen.findByLabelText('Longest rental (days)')
@@ -183,11 +213,11 @@ describe('the settings page', () => {
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled()
   })
 
-  it('saves an empty text so a banner can be hidden', async () => {
+  it('saves an empty text so a footer can be removed', async () => {
     let body: unknown
     asStaff(
       {
-        'GET /settings': json(200, { data: catalog().map((item) => (item.key === 'storefront.banner_title' ? { ...item, value: 'Big sale' } : item)) }),
+        'GET /settings': json(200, { data: catalog().map((item) => (item.key === 'email.footer' ? { ...item, value: 'Big sale' } : item)) }),
         'PUT /settings': async (request: Request) => {
           body = await request.json()
           return json(200, { data: catalog() })
@@ -196,9 +226,9 @@ describe('the settings page', () => {
       ['settings.manage'],
     )
     renderApp('/settings')
-    await userEvent.clear(await screen.findByLabelText('Banner headline'))
+    await userEvent.clear(await screen.findByLabelText('Email footer'))
     await userEvent.click(screen.getByRole('button', { name: 'Save 1 change' }))
     await screen.findByText('Setting saved. It applies from the next request.')
-    expect(body).toEqual({ values: { 'storefront.banner_title': '' } })
+    expect(body).toEqual({ values: { 'email.footer': '' } })
   })
 })

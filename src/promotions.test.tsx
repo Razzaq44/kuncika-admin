@@ -1,0 +1,425 @@
+import { cleanup, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { asStaff, json, renderApp } from './test/helpers'
+
+const promo = (overrides: Record<string, unknown> = {}) => ({
+  id: 'p1',
+  code: null,
+  name: 'Year-end sale',
+  discount_type: 'percent',
+  discount_value: 15,
+  starts_at: '2026-11-01T00:00:00Z',
+  ends_at: null,
+  max_redemptions: null,
+  min_days: null,
+  car_id: null,
+  category: null,
+  status: 'active',
+  redeemed: 0,
+  live: true,
+  banner: null,
+  created_at: '2026-11-01T00:00:00Z',
+  ...overrides,
+})
+
+const banner = (overrides: Record<string, unknown> = {}) => ({ title: 'Year-end rates', text: 'Book early.', link: '/?category=suv', link_label: 'See SUVs', position: 1, status: 'active', ...overrides })
+
+const list = (items: unknown[], meta: Record<string, number> = {}) => json(200, { data: items, meta: { page: 1, per_page: 20, total: items.length, ...meta } })
+
+const permissions = ['promotion.manage']
+
+describe('the Promotions area', () => {
+  it('shows its link only to a role that may manage promotions, and closes the page to the others', async () => {
+    asStaff({}, ['booking.read'])
+    renderApp('/promotions')
+    expect(await screen.findByRole('heading', { name: 'No access' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Promotions' })).not.toBeInTheDocument()
+  })
+
+  it('has the link for a role with the permission', async () => {
+    asStaff({}, permissions)
+    renderApp('/')
+    expect(await screen.findByRole('link', { name: 'Promotions' })).toHaveAttribute('href', '/promotions')
+  })
+})
+
+describe('the promotion list', () => {
+  it('shows each promotion with its discount, period, phase and banner state', async () => {
+    asStaff(
+      {
+        'GET /admin/promotions': list([
+          promo({ banner: banner() }),
+          promo({ id: 'p2', name: 'Voucher', code: 'HELLO10', discount_type: 'fixed', discount_value: 50000, live: false, status: 'inactive', banner: banner({ status: 'inactive' }) }),
+          promo({ id: 'p3', name: 'Later', live: false, starts_at: '2999-01-01T00:00:00Z' }),
+          promo({ id: 'p4', name: 'Over', live: false, ends_at: '2020-01-01T00:00:00Z' }),
+          promo({ id: 'p5', name: 'Capped', live: false, max_redemptions: 5, redeemed: 5 }),
+        ]),
+      },
+      permissions,
+    )
+    renderApp('/promotions')
+    const rows = (await screen.findAllByRole('row')).slice(1)
+    expect(within(rows[0]).getByRole('link', { name: 'Year-end sale' })).toHaveAttribute('href', '/promotions/p1')
+    expect(within(rows[0]).getByText('15%')).toBeInTheDocument()
+    expect(within(rows[0]).getByText('Live')).toBeInTheDocument()
+    expect(rows[0].querySelectorAll('td')[3]).toHaveTextContent('On')
+    expect(within(rows[1]).getByText('HELLO10')).toBeInTheDocument()
+    expect(within(rows[1]).getByText('Rp 50.000')).toBeInTheDocument()
+    expect(within(rows[1]).getByText('Inactive')).toBeInTheDocument()
+    expect(rows[1].querySelectorAll('td')[3]).toHaveTextContent('Off')
+    expect(within(rows[2]).getByText('Scheduled')).toBeInTheDocument()
+    expect(within(rows[2]).getByText('None')).toBeInTheDocument()
+    expect(within(rows[3]).getByText('Ended')).toBeInTheDocument()
+    expect(within(rows[4]).getByText('Used up')).toBeInTheDocument()
+    expect(within(rows[4]).getByText('5 of 5 used')).toBeInTheDocument()
+  })
+
+  it('sends the filters to the API and offers a way to start a new promotion', async () => {
+    const seen: string[] = []
+    asStaff({ 'GET /admin/promotions': (request) => (seen.push(new URL(request.url).search), list([])) }, permissions)
+    renderApp('/promotions?q=sale&status=active&page=2')
+    expect(await screen.findByText('No promotion matches these filters.')).toBeInTheDocument()
+    expect(seen[0]).toContain('q=sale')
+    expect(seen[0]).toContain('status=active')
+    expect(seen[0]).toContain('page=2')
+    expect(screen.getByRole('link', { name: 'New promotion' })).toHaveAttribute('href', '/promotions/new')
+  })
+
+  it('says so when there are none', async () => {
+    asStaff({ 'GET /admin/promotions': list([]) }, permissions)
+    renderApp('/promotions')
+    expect(await screen.findByText('There are no promotions yet.')).toBeInTheDocument()
+  })
+})
+
+describe('switching a promotion on and off', () => {
+  it('switches one on straight from the list', async () => {
+    let body: unknown
+    asStaff(
+      {
+        'GET /admin/promotions': list([promo({ status: 'inactive', live: false })]),
+        'PATCH /admin/promotions/p1': async (request: Request) => {
+          body = await request.json()
+          return json(200, { data: promo() })
+        },
+      },
+      permissions,
+    )
+    renderApp('/promotions')
+    const toggle = await screen.findByRole('switch', { name: 'Year-end sale on or off' })
+    expect(toggle).toHaveAttribute('aria-checked', 'false')
+    await userEvent.click(toggle)
+    expect(await screen.findByText('Live')).toBeInTheDocument()
+    expect(screen.getByRole('switch', { name: 'Year-end sale on or off' })).toHaveAttribute('aria-checked', 'true')
+    expect(body).toEqual({ status: 'active' })
+  })
+
+  it('asks first before switching one off, and says what it changes', async () => {
+    let body: unknown
+    asStaff(
+      {
+        'GET /admin/promotions': list([promo()]),
+        'PATCH /admin/promotions/p1': async (request: Request) => {
+          body = await request.json()
+          return json(200, { data: promo({ status: 'inactive', live: false }) })
+        },
+      },
+      permissions,
+    )
+    renderApp('/promotions')
+    await userEvent.click(await screen.findByRole('switch', { name: 'Year-end sale on or off' }))
+    expect(screen.getByRole('heading', { name: 'Switch off Year-end sale?' })).toBeInTheDocument()
+    expect(screen.getByText(/Bookings already made keep what they got/)).toBeInTheDocument()
+    expect(body).toBeUndefined()
+    await userEvent.click(screen.getByRole('button', { name: 'Switch off promotion' }))
+    expect(await within(screen.getByRole('table')).findByText('Inactive')).toBeInTheDocument()
+    expect(body).toEqual({ status: 'inactive' })
+  })
+
+  it('leaves it on when the question is answered with Keep it on', async () => {
+    const calls = asStaff({ 'GET /admin/promotions': list([promo()]) }, permissions)
+    renderApp('/promotions')
+    await userEvent.click(await screen.findByRole('switch', { name: 'Year-end sale on or off' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Keep it on' }))
+    expect(calls.some((call) => call.method === 'PATCH')).toBe(false)
+    expect(screen.getByRole('switch', { name: 'Year-end sale on or off' })).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it('shows the API reason when switching fails', async () => {
+    asStaff({ 'GET /admin/promotions': list([promo({ status: 'inactive', live: false })]), 'PATCH /admin/promotions/p1': json(500, { error: { code: 'internal', message: 'Something went wrong on our side' } }) }, permissions)
+    renderApp('/promotions')
+    await userEvent.click(await screen.findByRole('switch', { name: 'Year-end sale on or off' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong on our side')
+    expect(screen.getByRole('switch', { name: 'Year-end sale on or off' })).toHaveAttribute('aria-checked', 'false')
+  })
+
+  it('has the same switch on the promotion page, and a switch on the new form that decides its first state', async () => {
+    let body: unknown
+    asStaff({ 'GET /admin/promotions/p1': json(200, { data: promo() }), 'POST /admin/promotions': async (request: Request) => ((body = await request.json()), json(201, { data: promo({ id: 'p1', status: 'inactive', live: false }) })) }, permissions)
+    renderApp('/promotions/p1')
+    expect(await screen.findByRole('switch', { name: 'Year-end sale on or off' })).toHaveAttribute('aria-checked', 'true')
+    cleanup()
+    renderApp('/promotions/new')
+    await userEvent.type(await screen.findByLabelText('Name'), 'Later')
+    await userEvent.type(screen.getByLabelText('Discount (%)'), '10')
+    await userEvent.click(screen.getByRole('switch', { name: 'Switch on right away' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Create promotion' }))
+    await screen.findByText('Promotion created. You can add a banner for it below.')
+    expect(body).toMatchObject({ status: 'inactive' })
+  })
+})
+
+describe('creating a promotion', () => {
+  it('sends the form and opens the new promotion with a note about banners', async () => {
+    let body: unknown
+    asStaff(
+      {
+        'POST /admin/promotions': async (request: Request) => {
+          body = await request.json()
+          return json(201, { data: promo({ id: 'p9', name: 'Weekend', code: 'WEEKEND', discount_value: 20 }) })
+        },
+        'GET /admin/promotions/p9': json(200, { data: promo({ id: 'p9', name: 'Weekend', code: 'WEEKEND', discount_value: 20 }) }),
+      },
+      permissions,
+    )
+    renderApp('/promotions/new')
+    await userEvent.type(await screen.findByLabelText('Name'), 'Weekend')
+    await userEvent.type(screen.getByLabelText('Voucher code (optional)'), 'WEEKEND')
+    await userEvent.type(screen.getByLabelText('Discount (%)'), '20')
+    await userEvent.type(screen.getByLabelText('Minimum days (optional)'), '2')
+    await userEvent.selectOptions(screen.getByLabelText('Applies to'), 'suv')
+    await userEvent.click(screen.getByRole('button', { name: 'Create promotion' }))
+    expect(await screen.findByText('Promotion created. You can add a banner for it below.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Weekend' })).toBeInTheDocument()
+    expect(body).toEqual({ name: 'Weekend', code: 'WEEKEND', discount_type: 'percent', discount_value: 20, min_days: 2, category: 'suv', status: 'active' })
+  })
+
+  it('checks the form before calling the API', async () => {
+    const calls = asStaff({}, permissions)
+    renderApp('/promotions/new')
+    await screen.findByLabelText('Name')
+    const before = calls.length
+    await userEvent.click(screen.getByRole('button', { name: 'Create promotion' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Enter a name.')
+    await userEvent.type(screen.getByLabelText('Name'), 'X')
+    await userEvent.type(screen.getByLabelText('Discount (%)'), '150')
+    await userEvent.click(screen.getByRole('button', { name: 'Create promotion' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('A percent discount cannot be above 100.')
+    await userEvent.selectOptions(screen.getByLabelText('Discount type'), 'fixed')
+    await userEvent.clear(screen.getByLabelText('Discount (Rp)'))
+    await userEvent.type(screen.getByLabelText('Discount (Rp)'), '50000')
+    await userEvent.type(screen.getByLabelText('Starts (optional)'), '2026-12-10T10:00')
+    await userEvent.type(screen.getByLabelText('Ends (optional)'), '2026-12-01T10:00')
+    await userEvent.click(screen.getByRole('button', { name: 'Create promotion' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('The end must be after the start.')
+    expect(calls.length).toBe(before)
+  })
+
+  it('shows the API reason, such as a code that is taken, and keeps the form', async () => {
+    asStaff({ 'POST /admin/promotions': json(409, { error: { code: 'code_taken', message: 'Another promotion already uses this code' } }) }, permissions)
+    renderApp('/promotions/new')
+    await userEvent.type(await screen.findByLabelText('Name'), 'Dup')
+    await userEvent.type(screen.getByLabelText('Voucher code (optional)'), 'TAKEN')
+    await userEvent.type(screen.getByLabelText('Discount (%)'), '10')
+    await userEvent.click(screen.getByRole('button', { name: 'Create promotion' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Another promotion already uses this code')
+    expect(screen.getByLabelText('Voucher code (optional)')).toHaveValue('TAKEN')
+  })
+})
+
+describe('editing a promotion', () => {
+  const open = (item = promo(), extra: Record<string, never> = {}) => {
+    asStaff({ 'GET /admin/promotions/p1': json(200, { data: item }), ...extra }, permissions)
+    renderApp('/promotions/p1')
+  }
+
+  it('replaces the promotion and keeps a specific car it cannot show', async () => {
+    let body: unknown
+    open(promo({ car_id: '11111111-1111-1111-1111-111111111111', max_redemptions: 10 }), {
+      'PUT /admin/promotions/p1': async (request: Request) => {
+        body = await request.json()
+        return json(200, { data: promo({ name: 'Renamed', car_id: '11111111-1111-1111-1111-111111111111', max_redemptions: 10 }) })
+      },
+    } as never)
+    const name = await screen.findByLabelText('Name')
+    expect(screen.getByLabelText('Applies to')).toBeDisabled()
+    await userEvent.clear(name)
+    await userEvent.type(name, 'Renamed')
+    await userEvent.click(screen.getByRole('button', { name: 'Save promotion' }))
+    expect(await screen.findByText('Promotion saved.')).toBeInTheDocument()
+    expect(body).toMatchObject({ name: 'Renamed', car_id: '11111111-1111-1111-1111-111111111111', max_redemptions: 10, discount_value: 15 })
+  })
+
+  it('says when a promotion does not exist', async () => {
+    asStaff({ 'GET /admin/promotions/p1': json(404, { error: { code: 'not_found', message: 'Resource not found' } }) }, permissions)
+    renderApp('/promotions/p1')
+    expect(await screen.findByRole('heading', { name: 'Promotion not found' })).toBeInTheDocument()
+  })
+
+  it('puts Cancel before the primary Save at the right end', async () => {
+    open()
+    const save = await screen.findByRole('button', { name: 'Save promotion' })
+    const cancel = screen.getByRole('link', { name: 'Cancel' })
+    expect(cancel.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})
+
+describe('the banner of a promotion', () => {
+  it('invites one when there is none, and shows it as showing when it is on and the promotion is live', async () => {
+    asStaff({ 'GET /admin/promotions/p1': json(200, { data: promo() }) }, permissions)
+    renderApp('/promotions/p1')
+    expect(await screen.findByText(/This promotion has no banner/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Remove banner' })).not.toBeInTheDocument()
+  })
+
+  it('saves a banner with its own on and off switch', async () => {
+    let body: unknown
+    asStaff(
+      {
+        'GET /admin/promotions/p1': json(200, { data: promo() }),
+        'PUT /admin/promotions/p1/banner': async (request: Request) => {
+          body = await request.json()
+          return json(200, { data: promo({ banner: banner({ title: 'Big sale', status: 'inactive', position: 3 }) }) })
+        },
+      },
+      permissions,
+    )
+    renderApp('/promotions/p1')
+    await userEvent.type(await screen.findByLabelText('Headline'), 'Big sale')
+    await userEvent.type(screen.getByLabelText('Text (optional)'), 'Book early.')
+    await userEvent.type(screen.getByLabelText('Button link (optional)'), '/?category=suv')
+    await userEvent.clear(screen.getByLabelText('Order'))
+    await userEvent.type(screen.getByLabelText('Order'), '3')
+    await userEvent.click(screen.getByLabelText('Show this banner on the storefront'))
+    await userEvent.click(screen.getByRole('button', { name: 'Save banner' }))
+    expect(await screen.findByText('Banner saved.')).toBeInTheDocument()
+    expect(body).toEqual({ title: 'Big sale', text: 'Book early.', link: '/?category=suv', link_label: '', position: 3, status: 'inactive' })
+    expect(screen.getByText(/The banner is not showing/)).toBeInTheDocument()
+  })
+
+  it('says the banner is showing when it is on and the promotion is live', async () => {
+    asStaff({ 'GET /admin/promotions/p1': json(200, { data: promo({ banner: banner() }) }) }, permissions)
+    renderApp('/promotions/p1')
+    expect(await screen.findByText(/The banner is showing on the storefront now/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Headline')).toHaveValue('Year-end rates')
+  })
+
+  it('removes the banner', async () => {
+    const calls = asStaff({ 'GET /admin/promotions/p1': json(200, { data: promo({ banner: banner() }) }), 'DELETE /admin/promotions/p1/banner': json(204, {}) }, permissions)
+    renderApp('/promotions/p1')
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove banner' }))
+    expect(await screen.findByText('Banner removed.')).toBeInTheDocument()
+    expect(calls.some((call) => call.method === 'DELETE' && call.path === '/admin/promotions/p1/banner')).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Remove banner' })).not.toBeInTheDocument()
+  })
+
+  it('needs a headline and shows the API message for an unsafe link', async () => {
+    const calls = asStaff({ 'GET /admin/promotions/p1': json(200, { data: promo() }), 'PUT /admin/promotions/p1/banner': json(400, { error: { code: 'invalid_request', message: 'The request data is invalid' } }) }, permissions)
+    renderApp('/promotions/p1')
+    await screen.findByLabelText('Headline')
+    const before = calls.length
+    await userEvent.click(screen.getByRole('button', { name: 'Save banner' }))
+    expect(await screen.findByText('Enter a headline for the banner.')).toBeInTheDocument()
+    expect(calls.length).toBe(before)
+    await userEvent.type(screen.getByLabelText('Headline'), 'x')
+    await userEvent.type(screen.getByLabelText('Button link (optional)'), 'javascript:alert(1)')
+    await userEvent.click(screen.getByRole('button', { name: 'Save banner' }))
+    expect((await screen.findAllByRole('alert')).some((alert) => alert.textContent?.includes('The request data is invalid'))).toBe(true)
+  })
+})
+
+describe('the banner image', () => {
+  const withBanner = (extra: Record<string, never> = {}, image: string | null = null) => {
+    asStaff({ 'GET /admin/promotions/p1': json(200, { data: promo({ banner: banner({ image_url: image }) }) }), ...extra }, permissions)
+    renderApp('/promotions/p1')
+  }
+  const file = (name: string, type: string, size = 100) => new File([new Uint8Array(size)], name, { type })
+
+  it('waits for the banner to be saved first', async () => {
+    asStaff({ 'GET /admin/promotions/p1': json(200, { data: promo() }) }, permissions)
+    renderApp('/promotions/p1')
+    expect(await screen.findByText('Save the banner first, then add its image.')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Choose image')).not.toBeInTheDocument()
+  })
+
+  it('sends a JPG as a file upload and shows the image it returns', async () => {
+    let received: File | null = null
+    withBanner({
+      'POST /admin/promotions/p1/banner/image': async (request: Request) => {
+        received = (await request.formData()).get('file') as File
+        return json(200, { data: promo({ banner: banner({ image_url: 'https://cdn.example.test/banner.jpg' }) }) })
+      },
+    } as never)
+    await userEvent.upload(await screen.findByLabelText('Choose image'), file('banner.jpg', 'image/jpeg'))
+    expect(await screen.findByText('Image uploaded.')).toBeInTheDocument()
+    expect(received).not.toBeNull()
+    expect((received as unknown as Blob).size).toBe(100)
+    expect(screen.getByAltText('The current banner image')).toHaveAttribute('src', 'https://cdn.example.test/banner.jpg')
+    expect(screen.getByLabelText('Replace image')).toBeInTheDocument()
+  })
+
+  it('accepts a PNG and refuses other types and files over 5 MB before sending anything', async () => {
+    const calls = asStaff({ 'GET /admin/promotions/p1': json(200, { data: promo({ banner: banner() }) }) }, permissions)
+    renderApp('/promotions/p1')
+    const input = await screen.findByLabelText('Choose image')
+    const before = calls.length
+    await userEvent.upload(input, file('a.webp', 'image/webp'), { applyAccept: false })
+    expect(await screen.findByText('Choose a JPG or PNG image.')).toBeInTheDocument()
+    await userEvent.upload(input, file('big.png', 'image/png', 5 * 1024 * 1024 + 1))
+    expect(await screen.findByText('The image must be 5 MB or smaller.')).toBeInTheDocument()
+    expect(calls.length).toBe(before)
+    expect(input).toHaveAttribute('accept', 'image/jpeg,image/png')
+  })
+
+  it('states the standard size, and shows a live preview of the banner with the typed text on it', async () => {
+    withBanner({}, 'https://cdn.example.test/banner.jpg')
+    expect(await screen.findByText(/Standard size: 1600 × 500 px \(16:5\)/)).toBeInTheDocument()
+    const preview = screen.getByRole('group', { name: 'Preview of the banner on a wide screen' })
+    expect(within(preview).getByText('Year-end rates')).toBeInTheDocument()
+    expect(within(preview).getByText('See SUVs')).toBeInTheDocument()
+    expect(within(preview).getByAltText('The current banner image')).toHaveAttribute('src', 'https://cdn.example.test/banner.jpg')
+    await userEvent.clear(screen.getByLabelText('Headline'))
+    await userEvent.type(screen.getByLabelText('Headline'), 'Typed headline');
+    expect(within(preview).getByText('Typed headline')).toBeInTheDocument()
+  })
+
+  it('refuses an image that is not 16:5 or not wide enough, naming its size, before sending it', async () => {
+    const calls = asStaff({ 'GET /admin/promotions/p1': json(200, { data: promo({ banner: banner() }) }) }, permissions)
+    renderApp('/promotions/p1')
+    const input = await screen.findByLabelText('Choose image')
+    const before = calls.length
+    vi.stubGlobal('createImageBitmap', async () => ({ width: 1600, height: 900, close: () => undefined }))
+    await userEvent.upload(input, file('wide.png', 'image/png'))
+    expect(await screen.findByText(/This one is 1600 × 900 px\./)).toBeInTheDocument()
+    vi.stubGlobal('createImageBitmap', async () => ({ width: 1000, height: 312, close: () => undefined }))
+    await userEvent.upload(input, file('small.png', 'image/png'))
+    expect(await screen.findByText(/This one is 1000 × 312 px\./)).toBeInTheDocument()
+    expect(calls.length).toBe(before)
+    vi.unstubAllGlobals()
+  })
+
+  it('sends an image of the standard size', async () => {
+    const calls = asStaff({ 'GET /admin/promotions/p1': json(200, { data: promo({ banner: banner() }) }), 'POST /admin/promotions/p1/banner/image': json(200, { data: promo({ banner: banner({ image_url: 'https://cdn.example.test/x.png' }) }) }) }, permissions)
+    renderApp('/promotions/p1')
+    vi.stubGlobal('createImageBitmap', async () => ({ width: 1600, height: 500, close: () => undefined }))
+    await userEvent.upload(await screen.findByLabelText('Choose image'), file('ok.png', 'image/png'))
+    expect(await screen.findByText('Image uploaded.')).toBeInTheDocument()
+    expect(calls.some((call) => call.method === 'POST' && call.path.endsWith('/banner/image'))).toBe(true)
+    vi.unstubAllGlobals()
+  })
+
+  it('shows what the API says when the upload fails', async () => {
+    withBanner({ 'POST /admin/promotions/p1/banner/image': json(503, { error: { code: 'storage_unavailable', message: 'File storage is not configured' } }) } as never)
+    await userEvent.upload(await screen.findByLabelText('Choose image'), file('a.png', 'image/png'))
+    expect(await screen.findByText('File storage is not configured')).toBeInTheDocument()
+  })
+
+  it('removes the image', async () => {
+    const calls = asStaff({ 'GET /admin/promotions/p1': json(200, { data: promo({ banner: banner({ image_url: 'https://cdn.example.test/banner.jpg' }) }) }), 'DELETE /admin/promotions/p1/banner/image': json(204, {}) }, permissions)
+    renderApp('/promotions/p1')
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove image' }))
+    expect(await screen.findByText('Image removed.')).toBeInTheDocument()
+    expect(calls.some((call) => call.method === 'DELETE' && call.path === '/admin/promotions/p1/banner/image')).toBe(true)
+    expect(screen.queryByAltText('The current banner image')).not.toBeInTheDocument()
+  })
+})

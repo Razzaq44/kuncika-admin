@@ -11,6 +11,7 @@ const icons = {
   list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
   sliders: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6',
   menu: 'M4 6h16M4 12h16M4 18h16',
+  tag: 'M3 12V4h8l10 10-8 8L3 12zM7.5 8.5h.01',
 }
 
 function Icon({ name }: { name: keyof typeof icons }) {
@@ -89,6 +90,11 @@ export function Shell() {
           {can('booking.read') && (
             <Item to="/bookings" icon="list">
               Bookings
+            </Item>
+          )}
+          {can('promotion.manage') && (
+            <Item to="/promotions" icon="tag">
+              Promotions
             </Item>
           )}
         </nav>

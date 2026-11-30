@@ -119,9 +119,10 @@ export interface paths {
         };
         /**
          * Storefront content set by the partner
-         * @description Today this is the promotion banner. `banner` is `null` unless the superadmin has set a headline
-         *     (`storefront.banner_title`); then it carries the headline, the text, and an optional button (`link` is a path on
-         *     the site that starts with a single `/`, or an `https` address; `link_label` may be empty).
+         * @description `banners` lists the banners of promotions that are live now (active, started, not ended, not used up) whose
+         *     banner is switched on, ordered by `position`. A promotion without a banner adds nothing; an empty list means the
+         *     storefront shows none. `id` is the promotion's id. `link` is a path on the site that starts with a single `/`,
+         *     or an `https` address; it and `link_label` may be empty.
          */
         get: {
             parameters: {
@@ -2056,6 +2057,346 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/promotions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * All promotions and vouchers, newest first
+         * @description Each item says whether it is `live` now and carries its banner, if it has one.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    status?: components["schemas"]["ActiveStatus"];
+                    /** @description Case-insensitive match on name or code. */
+                    q?: string;
+                    page?: components["parameters"]["Page"];
+                    per_page?: components["parameters"]["PerPage"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Promotions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminPromotionListResponse"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /** Create a promotion or a voucher */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PromotionRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminPromotionResponse"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
+                413: components["responses"]["PayloadTooLarge"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/promotions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One promotion with its banner */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The promotion */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminPromotionResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        /**
+         * Replace a promotion
+         * @description Bookings that already used the promotion keep the discount they got. Set `status` to `inactive` to stop it; a promotion is never deleted.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PromotionRequest"];
+                };
+            };
+            responses: {
+                /** @description Replaced */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminPromotionResponse"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                413: components["responses"]["PayloadTooLarge"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Switch a promotion on or off
+         * @description Sets only `status`. An inactive promotion gives no discount to new bookings and its banner leaves the storefront; bookings already made keep what they got.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PromotionStatusRequest"];
+                };
+            };
+            responses: {
+                /** @description The promotion */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminPromotionResponse"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        trace?: never;
+    };
+    "/admin/promotions/{id}/banner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the promotion's banner
+         * @description A promotion has at most one banner. It shows on the storefront while its own `status` is `active` and the promotion is live.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PromotionBannerRequest"];
+                };
+            };
+            responses: {
+                /** @description The promotion with its banner */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminPromotionResponse"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                413: components["responses"]["PayloadTooLarge"];
+            };
+        };
+        post?: never;
+        /** Remove the promotion's banner */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/promotions/{id}/banner/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload the banner image
+         * @description `multipart/form-data`, field `file`: a JPEG or PNG up to 5 MB (the type is detected from the content), stored in Supabase Storage.
+         *     The banner is one full block with its text floating on the image, so the image has a standard size: a ratio of 16:5 (within 3%) and 1200 to 4000 px wide;
+         *     1600 x 500 px is the standard. Any other shape answers `400 invalid_request`. A phone crops the sides, so keep what matters in the middle.
+         *     The banner must exist first (`409 banner_missing`). A new image replaces the old one, which is deleted from storage.
+         *     Errors: `413 file_too_large`, `502 storage_error`, `503 storage_unavailable`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The promotion with its banner */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminPromotionResponse"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                413: components["responses"]["PayloadTooLarge"];
+            };
+        };
+        /** Remove the banner image */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reports/summary": {
         parameters: {
             query?: never;
@@ -2955,16 +3296,118 @@ export interface components {
             description: string | null;
             photos: components["schemas"]["PublicPhoto"][];
         };
-        Banner: {
+        StorefrontBanner: {
+            /**
+             * Format: uuid
+             * @description The id of the promotion the banner belongs to.
+             */
+            id: string;
             title: string;
             text: string;
             link: string;
             link_label: string;
+            /** @description The banner image, or null when it has none. */
+            image_url: string | null;
         };
         StorefrontResponse: {
             data: {
-                banner: components["schemas"]["Banner"] | null;
+                banners: components["schemas"]["StorefrontBanner"][];
             };
+        };
+        AdminPromotionBanner: {
+            title: string;
+            text: string;
+            link: string;
+            link_label: string;
+            /** @description Lower numbers come first on the storefront. */
+            position: number;
+            status: components["schemas"]["ActiveStatus"];
+            /** @description The banner image (JPEG or PNG, up to 5 MB, 16:5, 1600 x 500 px is the standard), set with POST .../banner/image; null when it has none. */
+            image_url: string | null;
+        };
+        AdminPromotion: {
+            /** Format: uuid */
+            id: string;
+            /** @description A voucher code; null means the promotion applies automatically. */
+            code: string | null;
+            name: string;
+            /** @enum {string} */
+            discount_type: "percent" | "fixed";
+            /** Format: int64 */
+            discount_value: number;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string | null;
+            max_redemptions: number | null;
+            min_days: number | null;
+            /** Format: uuid */
+            car_id: string | null;
+            /** @enum {string|null} */
+            category: "city" | "sedan" | "suv" | "mpv" | "luxury" | null;
+            status: components["schemas"]["ActiveStatus"];
+            /** @description Bookings that currently hold or used this promotion. */
+            redeemed: number;
+            /** @description True when the promotion is active, started, not ended and not used up. */
+            live: boolean;
+            banner: components["schemas"]["AdminPromotionBanner"] | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        AdminPromotionResponse: {
+            data: components["schemas"]["AdminPromotion"];
+        };
+        AdminPromotionListResponse: {
+            data: components["schemas"]["AdminPromotion"][];
+            meta: components["schemas"]["Meta"];
+        };
+        /** @description Replaces every editable field, so a field left out is cleared (the banner is not touched). */
+        PromotionRequest: {
+            name: string;
+            /** @description 3 to 40 letters, digits, hyphens or underscores; unique in any letter case (409 code_taken). Blank or null means automatic. */
+            code?: string | null;
+            /** @enum {string} */
+            discount_type: "percent" | "fixed";
+            /**
+             * Format: int64
+             * @description A percent may not exceed 100.
+             */
+            discount_value: number;
+            /**
+             * Format: date-time
+             * @description Defaults to now.
+             */
+            starts_at?: string;
+            /**
+             * Format: date-time
+             * @description Must be after the start.
+             */
+            ends_at?: string | null;
+            max_redemptions?: number | null;
+            min_days?: number | null;
+            /**
+             * Format: uuid
+             * @description One car; not together with a category.
+             */
+            car_id?: string | null;
+            /** @enum {string|null} */
+            category?: "city" | "sedan" | "suv" | "mpv" | "luxury" | null;
+            status?: components["schemas"]["ActiveStatus"];
+        };
+        PromotionStatusRequest: {
+            status: components["schemas"]["ActiveStatus"];
+        };
+        /** @description Replaces the promotion's banner, so a field left out is cleared. The image is set separately and is kept. */
+        PromotionBannerRequest: {
+            title: string;
+            text?: string;
+            /** @description A path on this site that starts with one slash, such as /?category=suv, or an https address; empty shows no button. */
+            link?: string;
+            /** @description Words on the button; empty uses a neutral label. */
+            link_label?: string;
+            /** @default 0 */
+            position: number;
+            status?: components["schemas"]["ActiveStatus"];
         };
         CarListResponse: {
             data: components["schemas"]["CarSummary"][];
