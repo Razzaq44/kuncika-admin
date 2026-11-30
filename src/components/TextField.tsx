@@ -9,7 +9,17 @@ export function TextField({ label, error, hint, ...rest }: Props) {
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      <input id={id} className="input" aria-invalid={error ? true : undefined} aria-describedby={[error ? errorId : null, hint ? hintId : null].filter(Boolean).join(' ') || undefined} {...rest} />
+      {rest.type === 'date' ? (
+        <div className="date-wrap">
+          <input id={id} className="input" aria-invalid={error ? true : undefined} aria-describedby={[error ? errorId : null, hint ? hintId : null].filter(Boolean).join(' ') || undefined} {...rest} />
+          <svg className="icon date-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <rect x="3" y="5" width="18" height="16" rx="3" />
+            <path d="M8 3v4M16 3v4M3 10h18" />
+          </svg>
+        </div>
+      ) : (
+        <input id={id} className="input" aria-invalid={error ? true : undefined} aria-describedby={[error ? errorId : null, hint ? hintId : null].filter(Boolean).join(' ') || undefined} {...rest} />
+      )}
       {hint && (
         <p id={hintId} className="muted">
           {hint}

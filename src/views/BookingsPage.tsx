@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { listBookings, type BookingFilters, type BookingStatus } from '../api/queries'
 import { Alert } from '../components/Alert'
+import { DateRangeFields } from '../components/DateRange'
 import { SelectField } from '../components/Fields'
 import { Pager } from '../components/Pager'
 import { ReviewLabel, StatusLabel } from '../components/StatusLabel'
@@ -90,8 +91,16 @@ export function BookingsPage() {
         onChange={(event) => setDraft({ ...draft, status: event.target.value })}
         options={[{ value: '', label: 'All statuses' }, ...bookingStatuses.map((value) => ({ value, label: bookingStatusLabels[value] }))]}
       />
-      <TextField label="Rental overlaps from" type="date" value={draft.from} onChange={(event) => setDraft({ ...draft, from: event.target.value })} error={dateProblem ?? undefined} />
-      <TextField label="until (not included)" type="date" value={draft.to} onChange={(event) => setDraft({ ...draft, to: event.target.value })} />
+      <DateRangeFields
+        startLabel="Rental overlaps from"
+        endLabel="until (not included)"
+        start={draft.from}
+        end={draft.to}
+        startError={dateProblem ?? undefined}
+        onStart={(value) => setDraft({ ...draft, from: value })}
+        onEnd={(value) => setDraft({ ...draft, to: value })}
+        onPick={(from, to) => setDraft({ ...draft, from, to })}
+      />
       <div className="field">
         <span className="field-label">Refunds</span>
         <label className="choice">

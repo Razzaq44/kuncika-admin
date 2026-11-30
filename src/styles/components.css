@@ -112,7 +112,6 @@
   background: var(--surface);
   border: var(--line-width) solid var(--rule);
   border-radius: var(--radius-box);
-  box-shadow: var(--shadow-1);
 }
 
 .login {
@@ -255,8 +254,8 @@
   width: min(300px, 85vw);
   padding: var(--space-4);
   overflow-y: auto;
-  background: var(--surface);
-  border-right: var(--line-width) solid var(--line);
+  background: var(--ink);
+  color: var(--on-ink);
   visibility: hidden;
   transform: translateX(-100%);
   transition: transform 200ms, visibility 200ms;
@@ -284,7 +283,7 @@
 }
 
 .side-sub {
-  color: var(--muted);
+  color: color-mix(in srgb, var(--on-ink) 75%, transparent);
   font-size: var(--text-badge);
 }
 
@@ -299,17 +298,23 @@
   gap: var(--space-3);
   min-height: var(--control-height);
   padding: 0 var(--space-3);
+  color: var(--on-ink);
   border-radius: var(--radius-control);
   text-decoration: none;
 }
 
 .side-nav a:hover {
-  background: var(--neutral-tint);
+  background: color-mix(in srgb, var(--on-ink) 14%, transparent);
 }
 
 .side-nav a[aria-current='page'] {
-  background: var(--neutral-tint);
+  background: color-mix(in srgb, var(--on-ink) 20%, transparent);
+  box-shadow: inset 4px 0 0 var(--cta);
   font-weight: 600;
+}
+
+.shell-side :focus-visible {
+  outline-color: var(--on-ink);
 }
 
 .side-foot {
@@ -324,7 +329,7 @@
   gap: var(--space-3);
   min-width: 0;
   padding-top: var(--space-3);
-  border-top: var(--line-width) solid var(--line);
+  border-top: var(--line-width) solid color-mix(in srgb, var(--on-ink) 30%, transparent);
 }
 
 .avatar {
@@ -334,7 +339,7 @@
   justify-content: center;
   width: var(--control-height);
   height: var(--control-height);
-  background: var(--neutral-tint);
+  background: color-mix(in srgb, var(--on-ink) 20%, transparent);
   border-radius: 50%;
   font-weight: 600;
 }
@@ -351,18 +356,19 @@
 }
 
 .side-role {
-  color: var(--muted);
+  color: color-mix(in srgb, var(--on-ink) 75%, transparent);
   font-size: var(--text-badge);
 }
 
 .side-signout {
   width: 100%;
-  background: var(--neutral-tint);
+  background: color-mix(in srgb, var(--on-ink) 14%, transparent);
   border-color: transparent;
+  color: var(--on-ink);
 }
 
 .side-signout:hover:not(:disabled) {
-  border-color: var(--line);
+  background: color-mix(in srgb, var(--on-ink) 24%, transparent);
 }
 
 .shell-top .btn-icon,
@@ -371,9 +377,16 @@
   border-color: transparent;
 }
 
-.shell-top .btn-icon:hover,
-.side-top .btn-icon:hover {
+.shell-top .btn-icon:hover {
   background: var(--neutral-tint);
+}
+
+.side-top .btn-icon {
+  color: var(--on-ink);
+}
+
+.side-top .btn-icon:hover {
+  background: color-mix(in srgb, var(--on-ink) 14%, transparent);
 }
 
 .shell-body {
@@ -576,11 +589,14 @@
 }
 
 .toolbar-inline {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--space-3) var(--space-4);
   padding: var(--space-4);
+  background: var(--panel);
+  border-color: var(--panel-line);
 }
 
 .toolbar-inline > .field {
@@ -620,7 +636,7 @@
   width: 20px;
   height: 20px;
   margin: 0;
-  accent-color: var(--cta);
+  accent-color: var(--brand-text);
 }
 
 .list-head {
@@ -664,8 +680,9 @@
 }
 
 .table thead th {
-  border-bottom-color: var(--line);
-  color: var(--muted);
+  background: var(--panel);
+  border-bottom-color: var(--panel-line);
+  color: var(--text);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -676,7 +693,7 @@
 }
 
 .table tbody tr:hover {
-  background: var(--neutral-tint);
+  background: color-mix(in srgb, var(--panel) 55%, var(--surface));
 }
 
 .table tbody tr:last-child > * {
@@ -994,8 +1011,8 @@
 }
 
 .switch[aria-checked='true'] .switch-track {
-  background: var(--cta);
-  border-color: var(--cta-border);
+  background: var(--brand);
+  border-color: var(--brand);
   justify-content: flex-end;
 }
 
@@ -1007,7 +1024,7 @@
 }
 
 .switch[aria-checked='true'] .switch-thumb {
-  background: var(--on-cta);
+  background: var(--on-brand);
 }
 
 .image-actions {
@@ -1102,4 +1119,106 @@
   border: var(--line-width) solid currentColor;
   border-radius: var(--radius-control);
   font-weight: 600;
+}
+
+.toolbar {
+  position: relative;
+}
+
+.date-wrap {
+  position: relative;
+}
+
+.date-wrap .input::-webkit-calendar-picker-indicator {
+  display: none;
+}
+
+.date-wrap .input {
+  width: 100%;
+  padding-right: calc(var(--space-3) + 24px + var(--space-2));
+  cursor: pointer;
+}
+
+.date-icon {
+  position: absolute;
+  top: 50%;
+  right: var(--space-3);
+  translate: 0 -50%;
+  color: var(--brand-text);
+  pointer-events: none;
+}
+
+.datepop {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + var(--space-2));
+  left: 0;
+  max-width: 100%;
+  padding: var(--space-3);
+  background: var(--surface);
+  color: var(--text);
+  border: var(--line-width) solid var(--panel-line);
+  border-radius: var(--radius-box);
+  box-shadow: var(--shadow);
+}
+
+.datepop .rdp-root {
+  --rdp-accent-color: var(--brand);
+  --rdp-accent-background-color: var(--panel);
+  --rdp-day-height: 44px;
+  --rdp-day-width: 44px;
+  --rdp-day_button-height: 44px;
+  --rdp-day_button-width: 44px;
+  --rdp-day_button-border-radius: var(--radius-control);
+  --rdp-nav_button-height: 44px;
+  --rdp-nav_button-width: 44px;
+  --rdp-range_middle-background-color: var(--panel);
+  --rdp-range_middle-color: var(--text);
+  --rdp-range_start-color: var(--on-brand);
+  --rdp-range_end-color: var(--on-brand);
+  --rdp-range_start-date-background-color: var(--brand);
+  --rdp-range_end-date-background-color: var(--brand);
+  --rdp-today-color: var(--brand-text);
+  --rdp-disabled-opacity: 0.4;
+  --rdp-outside-opacity: 0.5;
+  font-family: inherit;
+  font-size: var(--text-body);
+}
+
+.datepop .rdp-month_caption {
+  font-weight: 600;
+  font-size: var(--text-lead);
+}
+
+.datepop .rdp-weekday {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.datepop .rdp-day_button:hover:not(:disabled) {
+  background: var(--panel);
+}
+
+.datepop-foot {
+  margin: var(--space-2) 0 0;
+  padding-top: var(--space-2);
+  border-top: var(--line-width) solid var(--panel-line);
+  color: var(--muted);
+}
+
+@media (max-width: 759px) {
+  .datepop {
+    position: fixed;
+    top: auto;
+    right: var(--space-2);
+    bottom: var(--space-2);
+    left: var(--space-2);
+    max-height: calc(100vh - var(--space-5));
+    overflow: auto;
+    box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.5);
+  }
+
+  .datepop .rdp-months {
+    justify-content: center;
+  }
 }

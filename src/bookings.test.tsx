@@ -283,3 +283,35 @@ describe('a booking', () => {
     expect(screen.queryByRole('button', { name: /Record|Complete|Cancel/ })).not.toBeInTheDocument()
   })
 })
+
+describe('the date calendar in the booking filter', () => {
+  const finePointer = (fine: boolean) => vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('pointer: fine') ? fine : true, media: query, addEventListener: () => {}, removeEventListener: () => {} }))
+  const day = (iso: string) => document.querySelector(`[data-day="${iso}"] button`) as HTMLButtonElement
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('opens when the date input itself is clicked, and picks a range into both fields', async () => {
+    finePointer(true)
+    asStaff({ 'GET /admin/bookings': list([listItem()]) })
+    renderApp('/bookings?from=2027-02-01&to=2027-02-05')
+    await screen.findByRole('link', { name: 'RC-20261130-ABCDEF' })
+    expect(screen.queryByRole('dialog', { name: 'Choose the dates' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByLabelText('Rental overlaps from'))
+    expect(screen.getByRole('dialog', { name: 'Choose the dates' })).toBeInTheDocument()
+    await userEvent.click(day('2027-02-10'))
+    expect(screen.getByLabelText('Rental overlaps from')).toHaveValue('2027-02-10')
+    expect(screen.getByText('Now pick the last day')).toBeInTheDocument()
+    await userEvent.click(day('2027-02-14'))
+    expect(screen.getByLabelText('until (not included)')).toHaveValue('2027-02-14')
+    expect(screen.queryByRole('dialog', { name: 'Choose the dates' })).not.toBeInTheDocument()
+  })
+
+  it('leaves the native picker alone on a touch screen', async () => {
+    finePointer(false)
+    asStaff({ 'GET /admin/bookings': list([listItem()]) })
+    renderApp('/bookings')
+    await screen.findByRole('link', { name: 'RC-20261130-ABCDEF' })
+    await userEvent.click(screen.getByLabelText('Rental overlaps from'))
+    expect(screen.queryByRole('dialog', { name: 'Choose the dates' })).not.toBeInTheDocument()
+  })
+})

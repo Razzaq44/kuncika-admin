@@ -80,3 +80,9 @@ h1[tabindex='-1']:focus {
     animation-duration: 0.01ms !important;
   }
 }
+
+@supports (corner-shape: squircle) {
+  * {
+    corner-shape: squircle;
+  }
+}
