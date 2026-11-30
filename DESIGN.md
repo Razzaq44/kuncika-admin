@@ -68,6 +68,8 @@ A well-designed data table (one of this style's own options), first used by the 
 - **The sign-in page is one compact block, not a card floating in an empty page:** on a screen from 800px the product name and what it does sit beside the form and the block is centered; on a phone it starts near the top, so the form is in view at once and the copyright line stays at the bottom of the screen [V-06, F-01].
 - **Wording:** the heading is "Sign in" (the product name above it already says where), with one line saying who it is for: "For staff accounts. Customers rent cars on the storefront." [W-02, M-08].
 
+- **Who is signed in** sits at the right of the header as two stacked lines, the role small and muted above and the name below it, the way the storefront stacks a struck-out price above the current one (owner preference, 2026-11-30). The role badge with a background is gone: the role is a label for the name, not a status [M-01, V-02].
+
 ## Never
 
 Decorative display fonts, editorial layouts, playful shapes, gradients, a color used for decoration.

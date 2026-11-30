@@ -19,8 +19,10 @@ export function Shell() {
       <header className="shell-bar">
         <span className="brand">{product.name} · Back office</span>
         <div className="shell-user">
-          <span className="shell-name">{profile.full_name}</span>
-          <span className="role-badge">{roleLabels[profile.role] ?? profile.role}</span>
+          <div className="shell-who">
+            <span className="shell-role">{roleLabels[profile.role] ?? profile.role}</span>
+            <span className="shell-name">{profile.full_name}</span>
+          </div>
           <button type="button" className="btn" onClick={signOut}>
             Sign out
           </button>
