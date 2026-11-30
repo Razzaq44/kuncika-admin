@@ -2225,6 +2225,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/today/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How many cars are on the road, in the workshop and free today
+         * @description Counts of active cars for today in Jakarta. A car is out when a booking of it is picked up, in the workshop when a maintenance block covers today, and available otherwise.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The counts */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TodayFleetResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/today/queues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The pickups and returns that need work today
+         * @description Confirmed bookings whose start date is today or earlier (the late ones first) and picked-up bookings whose end date is today or earlier (the most overdue first), at most 20 of each, with the total of each.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The two queues */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TodayQueuesResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/permissions": {
         parameters: {
             query?: never;
@@ -3762,6 +3844,43 @@ export interface components {
         };
         AccessLogResponse: {
             data: components["schemas"]["AccessLogEntry"][];
+        };
+        TodayFleet: {
+            /** Format: date */
+            date: string;
+            active: number;
+            out: number;
+            maintenance: number;
+            available: number;
+        };
+        TodayFleetResponse: {
+            data: components["schemas"]["TodayFleet"];
+        };
+        TodayJob: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            car: string;
+            customer: string;
+            /** @enum {string} */
+            rental_type: "self_drive" | "with_driver";
+            /** Format: date */
+            start_date: string;
+            /** Format: date */
+            end_date: string;
+            days_late: number;
+        };
+        TodayQueues: {
+            /** Format: date */
+            date: string;
+            pickups: components["schemas"]["TodayJob"][];
+            pickups_total: number;
+            returns: components["schemas"]["TodayJob"][];
+            returns_total: number;
+            returns_late: number;
+        };
+        TodayQueuesResponse: {
+            data: components["schemas"]["TodayQueues"];
         };
         PromotionDeleteRequest: {
             ids: string[];

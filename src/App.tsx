@@ -12,11 +12,11 @@ import { BookingPage } from './views/BookingPage'
 import { BookingsPage } from './views/BookingsPage'
 import { LoginPage } from './views/LoginPage'
 import { NotFoundPage } from './views/NotFoundPage'
-import { OverviewPage } from './views/OverviewPage'
 import { PermissionsPage } from './views/PermissionsPage'
 import { PromotionPage } from './views/PromotionPage'
 import { PromotionsPage } from './views/PromotionsPage'
 import { SettingsPage } from './views/SettingsPage'
+import { TodayPage } from './views/TodayPage'
 
 export function App() {
   useEffect(() => {
@@ -32,7 +32,7 @@ export function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route element={<RequireStaff />}>
           <Route element={<Shell />}>
-            <Route index element={<OverviewPage />} />
+            <Route index element={<TodayPage />} />
             <Route element={<RequirePermission permission="booking.read" />}>
               <Route path="bookings" element={<BookingsPage />} />
               <Route path="bookings/:id" element={<BookingPage />} />

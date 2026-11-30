@@ -25,3 +25,14 @@ export function formatDateTime(iso: string): string {
 export function formatDays(count: number): string {
   return count === 1 ? '1 day' : `${count} days`
 }
+
+export function todayInJakarta(): string {
+  return dayOfMonth.format(new Date())
+}
+
+export function monthRange(today: string, monthsBack: number): { from: string; to: string } {
+  const [year, month] = today.split('-').map(Number)
+  const start = new Date(Date.UTC(year, month - 1 - monthsBack, 1))
+  const end = new Date(Date.UTC(year, month - monthsBack, 1))
+  return { from: start.toISOString().slice(0, 10), to: end.toISOString().slice(0, 10) }
+}

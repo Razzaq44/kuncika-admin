@@ -18,13 +18,13 @@ describe('signing in', () => {
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
   })
 
-  it('opens the overview for staff and lists what the role may do', async () => {
+  it('opens the today page for staff and shows the menu their role allows', async () => {
     mockApi({ 'POST /auth/login': pair('admin'), 'GET /me': profile('admin', ['car.read', 'booking.read']) })
     renderApp('/login')
     await signIn()
-    expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument()
-    expect(screen.getByText('View cars')).toBeInTheDocument()
-    expect(screen.getByText('View bookings')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Today' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Bookings' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Promotions' })).not.toBeInTheDocument()
     expect(screen.getByText('Admin')).toBeInTheDocument()
     expect(getAccessToken()).toBe('access-1')
     expect(getRefreshToken()).toBe('refresh-1')
@@ -77,7 +77,7 @@ describe('the sign-in page', () => {
     mockApi({ 'POST /auth/login': pair('admin'), 'GET /me': profile('admin', ['car.read']) })
     renderApp('/login')
     await signIn()
-    await screen.findByRole('heading', { name: 'Overview' })
+    await screen.findByRole('heading', { name: 'Today' })
     expect(screen.getByText(/All rights reserved\./)).toBeInTheDocument()
   })
 })
@@ -90,8 +90,7 @@ describe('the session', () => {
       'GET /me': profile('management', ['report.revenue.read']),
     })
     renderApp('/')
-    expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument()
-    expect(screen.getByText('Revenue reports')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Today' })).toBeInTheDocument()
     expect(getRefreshToken()).toBe('refresh-2')
   })
 
@@ -110,7 +109,7 @@ describe('the session', () => {
     mockApi({ 'POST /auth/login': pair('superadmin'), 'GET /me': profile('superadmin', ['settings.manage']), 'POST /auth/logout': json(204, {}) })
     renderApp('/login')
     await signIn()
-    await screen.findByRole('heading', { name: 'Overview' })
+    await screen.findByRole('heading', { name: 'Today' })
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
     expect(getRefreshToken()).toBeNull()

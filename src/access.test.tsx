@@ -29,7 +29,7 @@ describe('the permissions page', () => {
   it('shows its link only to a role that may change permissions', async () => {
     asStaff({}, ['booking.read'])
     renderApp('/')
-    await screen.findByRole('heading', { name: 'Overview' })
+    await screen.findByRole('heading', { name: 'Today' })
     expect(screen.queryByRole('link', { name: 'Permissions' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Appearance' })).not.toBeInTheDocument()
   })

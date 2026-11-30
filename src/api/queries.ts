@@ -88,3 +88,15 @@ export const getPublicTheme = (signal?: AbortSignal) => unwrap(api.GET('/theme',
 export type AccessLogEntry = Schemas['AccessLogEntry']
 
 export const getAccessLog = (signal?: AbortSignal) => unwrap(api.GET('/admin/access-log', { signal }))
+
+export type TodayJob = Schemas['TodayJob']
+
+export const getTodayFleet = (signal?: AbortSignal) => unwrap(api.GET('/admin/today/fleet', { signal }))
+
+export const getTodayQueues = (signal?: AbortSignal) => unwrap(api.GET('/admin/today/queues', { signal }))
+
+export const getSummary = (from: string, to: string, signal?: AbortSignal) => unwrap(api.GET('/reports/summary', { params: { query: { from, to } }, signal }))
+
+export const getTopCars = (from: string, to: string, limit: number, signal?: AbortSignal) => unwrap(api.GET('/reports/top-cars', { params: { query: { from, to, limit } }, signal }))
+
+export const getUtilization = (from: string, to: string, signal?: AbortSignal) => unwrap(api.GET('/reports/utilization', { params: { query: { from, to } }, signal }))

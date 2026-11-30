@@ -119,3 +119,10 @@ The owner found the back office clean but colorless. The page was 98% neutral wi
 - Reset asks first (I-04) and returns to the built-in colors.
 - Recent changes: the Permissions page ends with the last 50 changes to permissions and site colors (who, when, what was allowed or removed), newest first, from `GET /admin/access-log`. Plain list with a rule between rows, no card per entry (M-02).
 - Dropdowns (P-09): every select draws its own arrow (`.select-wrap`) 16px from the right edge, the same as the text sits from the left edge; the native arrow is off.
+
+## Today page replaces Overview (2026-11-30)
+- The first page after signing in is Today, a work page and not a summary: the owner found "Overview" pointless because each role is trained for its job.
+- Blocks appear only for the permissions the role holds, so what the superadmin switches off in Permissions disappears here too: the fleet tiles (`car.read`), the pickup and return queues (`booking.read`), revenue and fleet use (`report.revenue.read`, `report.fleet.read`). A role with none sees one plain sentence.
+- One primary tile (U-06): cars on the road, larger and on the panel tint; free and in the workshop are plain. Late items sit first in a queue and carry a warning mark with words (C-20).
+- A booking is due on the day its range starts (pickup) or ends (return), counted in Jakarta time; a return later than that is overdue and a pickup earlier than today is not collected.
+- Colored rows (P-10): a queue row's hover color reaches 16px past the text column (negative margin, 16px padding), so text never touches the colored edge and stays aligned with the heading; the status label does not shrink or wrap.

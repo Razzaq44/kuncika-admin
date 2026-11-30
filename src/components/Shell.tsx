@@ -87,7 +87,7 @@ export function Shell() {
         </div>
         <nav className="side-nav" aria-label="Back office">
           <Item to="/" icon="home" end>
-            Overview
+            Today
           </Item>
           {can('booking.read') && (
             <Item to="/bookings" icon="list">
