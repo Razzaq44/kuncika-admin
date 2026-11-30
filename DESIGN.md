@@ -126,3 +126,9 @@ The owner found the back office clean but colorless. The page was 98% neutral wi
 - One primary tile (U-06): cars on the road, larger and on the panel tint; free and in the workshop are plain. Late items sit first in a queue and carry a warning mark with words (C-20).
 - A booking is due on the day its range starts (pickup) or ends (return), counted in Jakarta time; a return later than that is overdue and a pickup earlier than today is not collected.
 - Colored rows (P-10): a queue row's hover color reaches 16px past the text column (negative margin, 16px padding), so text never touches the colored edge and stays aligned with the heading; the status label does not shrink or wrap.
+
+## Cars (2026-11-30)
+- List `/cars` (`car.read`): search by name or plate, type and status filters, same toolbar, per-page and pager as Promotions; each car shows price per day and driver per day in Rp. Status is a word with an icon, never color alone (C-20).
+- Editor `/cars/new` and `/cars/:id`: the car, then the price with a live line showing what a customer sees per day and with a driver (I-11), a short description, and one switch for being offered on the storefront. A role with `car.read` but not `car.write` sees the same page read-only, without Save.
+- Photos (`car.write`): a grid with the first photo marked as the main one (it is the list thumbnail on the storefront), several files at once, JPG, PNG or WebP up to 5 MB checked before sending, and a question before removing one (I-04).
+- Maintenance (`maintenance.write` to change): blocked days use the same range calendar as bookings, the last day is not included; the API refuses a block that overlaps a booking and the page shows its reason.

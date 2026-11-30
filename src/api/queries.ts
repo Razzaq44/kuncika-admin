@@ -100,3 +100,39 @@ export const getSummary = (from: string, to: string, signal?: AbortSignal) => un
 export const getTopCars = (from: string, to: string, limit: number, signal?: AbortSignal) => unwrap(api.GET('/reports/top-cars', { params: { query: { from, to, limit } }, signal }))
 
 export const getUtilization = (from: string, to: string, signal?: AbortSignal) => unwrap(api.GET('/reports/utilization', { params: { query: { from, to } }, signal }))
+
+export type Car = Schemas['AdminCar']
+export type CarDetail = Schemas['AdminCarDetail']
+export type CarPhoto = Schemas['Photo']
+export type MaintenanceBlock = Schemas['Block']
+export type CarRequest = Schemas['CreateCarRequest']
+export type CarFilters = { status?: 'active' | 'inactive'; category?: Car['category']; q?: string; page?: number; per_page?: number }
+
+export const listCars = (query: CarFilters, signal?: AbortSignal) => unwrap(api.GET('/admin/cars', { params: { query }, signal }))
+
+export const getCar = (id: string, signal?: AbortSignal) => unwrap(api.GET('/admin/cars/{id}', { params: { path: { id } }, signal }))
+
+export const createCar = (body: CarRequest) => unwrap(api.POST('/admin/cars', { body }))
+
+export const updateCar = (id: string, body: Partial<CarRequest>) => unwrap(api.PATCH('/admin/cars/{id}', { params: { path: { id } }, body }))
+
+export const uploadCarPhoto = (id: string, file: File) =>
+  unwrap(
+    api.POST('/admin/cars/{id}/photos', {
+      params: { path: { id } },
+      body: { file: file as unknown as string },
+      bodySerializer: () => {
+        const form = new FormData()
+        form.append('file', file)
+        return form
+      },
+    }),
+  )
+
+export const deleteCarPhoto = (id: string, photoId: string) => unwrap(api.DELETE('/admin/cars/{id}/photos/{photo_id}', { params: { path: { id, photo_id: photoId } } }))
+
+export const listMaintenance = (id: string, signal?: AbortSignal) => unwrap(api.GET('/admin/cars/{id}/maintenance', { params: { path: { id } }, signal }))
+
+export const createMaintenance = (id: string, body: { start_date: string; end_date: string; reason?: string }) => unwrap(api.POST('/admin/cars/{id}/maintenance', { params: { path: { id } }, body }))
+
+export const deleteMaintenance = (id: string, blockId: string) => unwrap(api.DELETE('/admin/cars/{id}/maintenance/{block_id}', { params: { path: { id, block_id: blockId } } }))

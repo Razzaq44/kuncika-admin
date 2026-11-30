@@ -1,0 +1,240 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { asStaff, json, renderApp } from './test/helpers'
+
+const car = (overrides: Record<string, unknown> = {}) => ({
+  id: 'c1',
+  slug: 'toyota-avanza-2022',
+  plate_number: 'B 1234 ABC',
+  brand: 'Toyota',
+  model: 'Avanza',
+  year: 2022,
+  category: 'mpv',
+  transmission: 'manual',
+  seats: 7,
+  fuel_type: 'petrol',
+  daily_rate: 350000,
+  driver_daily_fee: 150000,
+  description: null,
+  status: 'active',
+  created_at: '2026-11-01T00:00:00Z',
+  updated_at: '2026-11-01T00:00:00Z',
+  ...overrides,
+})
+
+const page = (cars: unknown[]) => json(200, { data: cars, meta: { page: 1, per_page: 20, total: cars.length } })
+
+const detail = (overrides: Record<string, unknown> = {}) => json(200, { data: { ...car(), photos: [{ id: 'p1', url: 'https://img.test/1.jpg', position: 0 }], ...overrides } })
+
+const manager = ['car.read', 'car.write', 'maintenance.write']
+
+describe('the cars list', () => {
+  it('shows each car with its price and status, and a link to edit it', async () => {
+    asStaff({ 'GET /admin/cars': page([car(), car({ id: 'c2', brand: 'Honda', model: 'Brio', plate_number: 'D 9 XY', driver_daily_fee: 0, status: 'inactive' })]) }, manager)
+    renderApp('/cars')
+    const link = await screen.findByRole('link', { name: 'Toyota Avanza 2022' })
+    expect(link).toHaveAttribute('href', '/cars/c1')
+    expect(screen.getByText('B 1234 ABC')).toBeInTheDocument()
+    expect(screen.getAllByText(/350\.000/)).toHaveLength(2)
+    expect(screen.getByText('None')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Cars' })).getByText('Inactive')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'New car' })).toHaveAttribute('href', '/cars/new')
+  })
+
+  it('has no add button for a role that may only look', async () => {
+    asStaff({ 'GET /admin/cars': page([car()]) }, ['car.read'])
+    renderApp('/cars')
+    await screen.findByRole('link', { name: 'Toyota Avanza 2022' })
+    expect(screen.queryByRole('link', { name: 'New car' })).not.toBeInTheDocument()
+  })
+
+  it('says so when no car matches', async () => {
+    asStaff({ 'GET /admin/cars': page([]) }, manager)
+    renderApp('/cars?q=zzz')
+    expect(await screen.findByText('No car matches these filters.')).toBeInTheDocument()
+  })
+
+  it('is closed to a role without car access', async () => {
+    asStaff({}, ['booking.read'])
+    renderApp('/cars')
+    expect(await screen.findByRole('heading', { name: 'No access' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Cars' })).not.toBeInTheDocument()
+  })
+})
+
+describe('adding and editing a car', () => {
+  it('asks for what is missing before calling the API', async () => {
+    const calls = asStaff({}, manager)
+    renderApp('/cars/new')
+    await userEvent.click(await screen.findByRole('button', { name: 'Add car' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Enter the brand.')
+    expect(calls.some((call) => call.method === 'POST' && call.path.startsWith('/admin'))).toBe(false)
+  })
+
+  it('sends the car with its prices and opens it to add photos', async () => {
+    let body: Record<string, unknown> | undefined
+    asStaff(
+      {
+        'POST /admin/cars': async (request: Request) => {
+          body = await request.json()
+          return json(201, { data: car({ id: 'c9', ...body }) })
+        },
+        'GET /admin/cars/c9': detail({ id: 'c9', photos: [] }),
+        'GET /admin/cars/c9/maintenance': json(200, { data: [] }),
+      },
+      manager,
+    )
+    renderApp('/cars/new')
+    await userEvent.type(await screen.findByLabelText('Brand'), 'Suzuki')
+    await userEvent.type(screen.getByLabelText('Model'), 'Ertiga')
+    await userEvent.type(screen.getByLabelText('Plate number'), 'B 77 XYZ')
+    await userEvent.type(screen.getByLabelText('Seats'), '7')
+    await userEvent.type(screen.getByLabelText('Price per day (Rp)'), '400000')
+    expect(screen.getByText(/A customer sees Rp\s?400\.000 a day\./)).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Driver per day (Rp, optional)'), '150000')
+    expect(screen.getByText(/or Rp\s?550\.000 a day with a driver/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Add car' }))
+    expect(await screen.findByText('Car added. You can add photos for it below.')).toBeInTheDocument()
+    expect(body).toMatchObject({ brand: 'Suzuki', model: 'Ertiga', plate_number: 'B 77 XYZ', seats: 7, daily_rate: 400000, driver_daily_fee: 150000, status: 'active', category: 'city' })
+  })
+
+  it('refuses a price that is not a whole number', async () => {
+    asStaff({}, manager)
+    renderApp('/cars/new')
+    await userEvent.type(await screen.findByLabelText('Brand'), 'Suzuki')
+    await userEvent.type(screen.getByLabelText('Model'), 'Ertiga')
+    await userEvent.type(screen.getByLabelText('Plate number'), 'B 77 XYZ')
+    await userEvent.type(screen.getByLabelText('Seats'), '7')
+    await userEvent.type(screen.getByLabelText('Price per day (Rp)'), '4x')
+    await userEvent.click(screen.getByRole('button', { name: 'Add car' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('The price per day must be a whole number')
+  })
+
+  it('saves a changed price and shows what the API refuses', async () => {
+    let body: Record<string, unknown> | undefined
+    let first = true
+    asStaff(
+      {
+        'GET /admin/cars/c1': detail(),
+        'GET /admin/cars/c1/maintenance': json(200, { data: [] }),
+        'PATCH /admin/cars/c1': async (request: Request) => {
+          body = await request.json()
+          if (first) {
+            first = false
+            return json(409, { error: { code: 'plate_taken', message: 'The plate number is already registered' } })
+          }
+          return json(200, { data: car({ ...body }) })
+        },
+      },
+      manager,
+    )
+    renderApp('/cars/c1')
+    const price = await screen.findByLabelText('Price per day (Rp)')
+    await userEvent.clear(price)
+    await userEvent.type(price, '375000')
+    await userEvent.click(screen.getByRole('button', { name: 'Save car' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('already registered')
+    expect(screen.getByLabelText('Price per day (Rp)')).toHaveValue('375000')
+    await userEvent.click(screen.getByRole('button', { name: 'Save car' }))
+    expect(await screen.findByText('Car saved.')).toBeInTheDocument()
+    expect(body?.daily_rate).toBe(375000)
+  })
+
+  it('shows a car read-only to a role that may not write', async () => {
+    asStaff({ 'GET /admin/cars/c1': detail(), 'GET /admin/cars/c1/maintenance': json(200, { data: [] }) }, ['car.read'])
+    renderApp('/cars/c1')
+    expect(await screen.findByLabelText('Brand')).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Save car' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Block these days' })).not.toBeInTheDocument()
+  })
+
+  it('tells when a car does not exist', async () => {
+    asStaff({ 'GET /admin/cars/zzz': json(404, { error: { code: 'not_found', message: 'Car not found' } }) }, manager)
+    renderApp('/cars/zzz')
+    expect(await screen.findByRole('heading', { name: 'Car not found' })).toBeInTheDocument()
+  })
+})
+
+describe('the photos and the maintenance of a car', () => {
+  it('uploads photos and removes one after a question', async () => {
+    const calls = asStaff(
+      {
+        'GET /admin/cars/c1': detail(),
+        'GET /admin/cars/c1/maintenance': json(200, { data: [] }),
+        'POST /admin/cars/c1/photos': json(201, { data: { id: 'p2', url: 'https://img.test/2.jpg', position: 1 } }),
+        'DELETE /admin/cars/c1/photos/p1': json(204, null),
+      },
+      manager,
+    )
+    renderApp('/cars/c1')
+    const photos = await screen.findByRole('region', { name: 'Photos' })
+    expect(within(photos).getByText('Main photo')).toBeInTheDocument()
+    const file = new File(['x'], 'rear.jpg', { type: 'image/jpeg' })
+    await userEvent.upload(within(photos).getByLabelText('Add photos'), file)
+    expect(await within(photos).findByText('Photo added.')).toBeInTheDocument()
+    expect(within(photos).getAllByRole('img')).toHaveLength(2)
+
+    await userEvent.click(within(photos).getByRole('button', { name: 'Remove photo 1' }))
+    expect(screen.getByRole('heading', { name: 'Remove this photo?' })).toBeInTheDocument()
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove photo' }))
+    await waitFor(() => expect(within(photos).getAllByRole('img')).toHaveLength(1))
+    expect(calls.some((call) => call.method === 'DELETE' && call.path === '/admin/cars/c1/photos/p1')).toBe(true)
+  })
+
+  it('refuses a file that is not an image before sending it', async () => {
+    const calls = asStaff({ 'GET /admin/cars/c1': detail(), 'GET /admin/cars/c1/maintenance': json(200, { data: [] }) }, manager)
+    renderApp('/cars/c1')
+    const photos = await screen.findByRole('region', { name: 'Photos' })
+    const input = within(photos).getByLabelText('Add photos')
+    await userEvent.upload(input, new File(['x'], 'notes.pdf', { type: 'application/pdf' }), { applyAccept: false })
+    expect(await within(photos).findByRole('alert')).toHaveTextContent('notes.pdf')
+    expect(calls.some((call) => call.method === 'POST' && call.path.startsWith('/admin'))).toBe(false)
+  })
+
+  it('lists the maintenance days and removes one after a question', async () => {
+    let blocks = [{ id: 'm1', start_date: '2026-12-01', end_date: '2026-12-04', reason: 'Service', created_at: '2026-11-01T00:00:00Z' }]
+    asStaff(
+      {
+        'GET /admin/cars/c1': detail(),
+        'GET /admin/cars/c1/maintenance': () => json(200, { data: blocks }),
+        'DELETE /admin/cars/c1/maintenance/m1': () => {
+          blocks = []
+          return json(204, null)
+        },
+      },
+      manager,
+    )
+    renderApp('/cars/c1')
+    expect(await screen.findByText('1 Dec 2026 to 4 Dec 2026')).toBeInTheDocument()
+    expect(screen.getByText('Service')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Remove the block from 1 Dec 2026/ }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove block' }))
+    expect(await screen.findByText('No maintenance is planned.')).toBeInTheDocument()
+  })
+
+  it('blocks days and shows why the API refused', async () => {
+    let body: Record<string, unknown> | undefined
+    asStaff(
+      {
+        'GET /admin/cars/c1': detail(),
+        'GET /admin/cars/c1/maintenance': json(200, { data: [] }),
+        'POST /admin/cars/c1/maintenance': async (request: Request) => {
+          body = await request.json()
+          return json(409, { error: { code: 'car_unavailable', message: 'The car has active bookings in this range' } })
+        },
+      },
+      manager,
+    )
+    renderApp('/cars/c1')
+    await screen.findByText('No maintenance is planned.')
+    await userEvent.click(screen.getByRole('button', { name: 'Block these days' }))
+    expect(await screen.findByText(/Pick the first day and the day the car is back/)).toBeInTheDocument()
+    expect(body).toBeUndefined()
+    await userEvent.type(screen.getByLabelText('First day'), '2026-12-01')
+    await userEvent.type(screen.getByLabelText('Back in service on'), '2026-12-03')
+    await userEvent.type(screen.getByLabelText('Reason (optional)'), 'Brakes')
+    await userEvent.click(screen.getByRole('button', { name: 'Block these days' }))
+    expect(await screen.findByText('The car has active bookings in this range')).toBeInTheDocument()
+    expect(body).toEqual({ start_date: '2026-12-01', end_date: '2026-12-03', reason: 'Brakes' })
+  })
+})

@@ -1718,3 +1718,55 @@
     grid-column: 1 / -1;
   }
 }
+
+.plain-fieldset {
+  border: 0;
+  margin-inline: 0;
+  margin-bottom: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.photo-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+}
+
+.photo-grid li {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+}
+
+.photo-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+}
+
+.photo-foot .btn {
+  margin-left: auto;
+}
+
+.photo-grid img,
+.photo-confirm {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: var(--panel);
+  border-radius: var(--radius-control);
+}
+
+.block-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+}

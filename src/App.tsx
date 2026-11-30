@@ -10,6 +10,8 @@ import { applySiteTheme } from './lib/siteTheme'
 import { AppearancePage } from './views/AppearancePage'
 import { BookingPage } from './views/BookingPage'
 import { BookingsPage } from './views/BookingsPage'
+import { CarPage } from './views/CarPage'
+import { CarsPage } from './views/CarsPage'
 import { LoginPage } from './views/LoginPage'
 import { NotFoundPage } from './views/NotFoundPage'
 import { PermissionsPage } from './views/PermissionsPage'
@@ -36,6 +38,11 @@ export function App() {
             <Route element={<RequirePermission permission="booking.read" />}>
               <Route path="bookings" element={<BookingsPage />} />
               <Route path="bookings/:id" element={<BookingPage />} />
+            </Route>
+            <Route element={<RequirePermission permission="car.read" />}>
+              <Route path="cars" element={<CarsPage />} />
+              <Route path="cars/new" element={<CarPage />} />
+              <Route path="cars/:id" element={<CarPage />} />
             </Route>
             <Route element={<RequirePermission permission="promotion.manage" />}>
               <Route path="promotions" element={<PromotionsPage />} />

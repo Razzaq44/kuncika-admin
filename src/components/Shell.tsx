@@ -14,6 +14,7 @@ const icons = {
   tag: 'M3 12V4h8l10 10-8 8L3 12zM7.5 8.5h.01',
   palette: 'M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4c2 0 3.6-1.6 3.6-3.6C21 6.5 17 3 12 3zM7.5 12h.01M10 8h.01M15 8h.01',
   shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z',
+  car: 'M5 16H3v-4l2-5h14l2 5v4h-2M5 16h14M7 16v2M17 16v2M3 12h18M7.5 13.5h.01M16.5 13.5h.01',
 }
 
 function Icon({ name }: { name: keyof typeof icons }) {
@@ -92,6 +93,11 @@ export function Shell() {
           {can('booking.read') && (
             <Item to="/bookings" icon="list">
               Bookings
+            </Item>
+          )}
+          {can('car.read') && (
+            <Item to="/cars" icon="car">
+              Cars
             </Item>
           )}
           {can('promotion.manage') && (
