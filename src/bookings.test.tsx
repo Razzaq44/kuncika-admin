@@ -17,7 +17,7 @@ describe('the booking list', () => {
     expect(within(row).getByText('Paid')).toBeInTheDocument()
     expect(within(row).getByText('Rp 700.000')).toBeInTheDocument()
     expect(within(screen.getByRole('table')).getByText('Waiting for payment')).toBeInTheDocument()
-    expect(screen.getByText('1–2 of 2 bookings')).toBeInTheDocument()
+    expect(screen.getByText('2 bookings')).toBeInTheDocument()
   })
 
   it('marks a booking that needs a manual refund', async () => {
@@ -86,11 +86,10 @@ describe('the booking list', () => {
     const seen: string[] = []
     asStaff({ 'GET /admin/bookings': (request) => (seen.push(new URL(request.url).search), list([listItem()], { total: 45, page: Number(new URL(request.url).searchParams.get('page') ?? 1) })) })
     renderApp('/bookings')
-    await screen.findByText('1–20 of 45 bookings')
+    await screen.findByText('45 bookings')
     expect(screen.queryByRole('button', { name: 'Previous page' })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Next page' }))
-    await screen.findByText('21–40 of 45 bookings')
-    expect(seen[seen.length - 1]).toContain('page=2')
+    await waitFor(() => expect(seen[seen.length - 1]).toContain('page=2'))
     expect(screen.getByRole('button', { name: 'Previous page' })).toBeInTheDocument()
   })
 

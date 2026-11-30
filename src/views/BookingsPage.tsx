@@ -106,8 +106,6 @@ export function BookingsPage() {
   ]
 
   const meta = state.status === 'ready' ? state.data.meta : null
-  const first = meta && meta.total > 0 ? (meta.page - 1) * meta.per_page + 1 : 0
-  const last = meta ? Math.min(meta.page * meta.per_page, meta.total) : 0
 
   const filterForm = (
     <form id="filters" className="filters" role="search" aria-label="Filter the bookings" onSubmit={submit} noValidate>
@@ -173,7 +171,7 @@ export function BookingsPage() {
 
       <div className="list-head">
         <p className="muted" aria-live="polite">
-          {meta ? (meta.total === 0 ? '0 bookings' : `${first}–${last} of ${meta.total} bookings`) : '\u00a0'}
+          {meta ? `${meta.total} ${meta.total === 1 ? 'booking' : 'bookings'}` : ' '}
         </p>
         <SelectField label="Per page" value={String(perPage)} onChange={(event) => change('per_page', event.target.value === String(pageSizes[0]) ? '' : event.target.value)} options={pageSizes.map((size) => ({ value: String(size), label: String(size) }))} />
       </div>
