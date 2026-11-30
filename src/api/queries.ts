@@ -68,3 +68,19 @@ export const uploadBannerImage = (id: string, file: File) =>
 export const removeBannerImage = (id: string) => unwrap(api.DELETE('/admin/promotions/{id}/banner/image', { params: { path: { id } } }))
 
 export const deletePromotions = (ids: string[]) => unwrap(api.POST('/admin/promotions/delete', { body: { ids } }))
+
+export type PermissionMatrix = Schemas['PermissionMatrixResponse']['data']
+export type PermissionRole = Schemas['PermissionRole']
+export type ThemeRequest = Schemas['ThemeRequest']
+
+export const getPermissions = (signal?: AbortSignal) => unwrap(api.GET('/admin/permissions', { signal }))
+
+export const replaceRolePermissions = (role: 'admin' | 'management', permissions: string[]) => unwrap(api.PUT('/admin/permissions/{role}', { params: { path: { role } }, body: { permissions } }))
+
+export const getTheme = (signal?: AbortSignal) => unwrap(api.GET('/admin/theme', { signal }))
+
+export const saveTheme = (body: ThemeRequest) => unwrap(api.PUT('/admin/theme', { body }))
+
+export const resetTheme = () => unwrap(api.DELETE('/admin/theme'))
+
+export const getPublicTheme = (signal?: AbortSignal) => unwrap(api.GET('/theme', { signal }))

@@ -12,6 +12,8 @@ const icons = {
   sliders: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6',
   menu: 'M4 6h16M4 12h16M4 18h16',
   tag: 'M3 12V4h8l10 10-8 8L3 12zM7.5 8.5h.01',
+  palette: 'M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4c2 0 3.6-1.6 3.6-3.6C21 6.5 17 3 12 3zM7.5 12h.01M10 8h.01M15 8h.01',
+  shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z',
 }
 
 function Icon({ name }: { name: keyof typeof icons }) {
@@ -99,11 +101,23 @@ export function Shell() {
           )}
         </nav>
         <div className="side-foot">
-          {can('settings.manage') && (
+          {(can('settings.manage') || can('appearance.manage') || can('permission.manage')) && (
             <nav className="side-nav" aria-label="Manage">
-              <Item to="/settings" icon="sliders">
-                Settings
-              </Item>
+              {can('settings.manage') && (
+                <Item to="/settings" icon="sliders">
+                  Settings
+                </Item>
+              )}
+              {can('appearance.manage') && (
+                <Item to="/appearance" icon="palette">
+                  Appearance
+                </Item>
+              )}
+              {can('permission.manage') && (
+                <Item to="/permissions" icon="shield">
+                  Permissions
+                </Item>
+              )}
             </nav>
           )}
           <div className="side-account">

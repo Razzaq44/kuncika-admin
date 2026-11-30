@@ -1,0 +1,179 @@
+export type Base = { text: string; background: string; primary: string; secondary: string; accent: string }
+export type Tokens = Record<(typeof tokenNames)[number], string>
+export type Derived = { light: Tokens; dark: Tokens }
+
+export const tokenNames = ['bg', 'surface', 'text', 'muted', 'line', 'rule', 'panel', 'panel-line', 'brand', 'on-brand', 'brand-text', 'cta', 'on-cta', 'cta-border', 'ink', 'on-ink'] as const
+
+export const defaultBase: Base = { text: '#1b2737', background: '#f0f6ff', primary: '#025ba6', secondary: '#deedfe', accent: '#fea92f' }
+
+type Oklch = { l: number; c: number; h: number }
+
+const toLinear = (value: number) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
+const fromLinear = (value: number) => (value <= 0.0031308 ? 12.92 * value : 1.055 * value ** (1 / 2.4) - 0.055)
+
+export const isHex = (value: string) => /^#[0-9a-fA-F]{6}$/.test(value)
+
+function rgbOf(hex: string): [number, number, number] {
+  return [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16) / 255) as [number, number, number]
+}
+
+function oklabOf(hex: string): [number, number, number] {
+  const [r, g, b] = rgbOf(hex).map(toLinear)
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s]
+}
+
+function hexOfOklab(lightness: number, a: number, b: number): string {
+  const l = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3
+  const m = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3
+  const s = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3
+  const linear = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s]
+  return '#' + linear.map((value) => Math.round(Math.min(1, Math.max(0, fromLinear(Math.min(1, Math.max(0, value))))) * 255).toString(16).padStart(2, '0')).join('')
+}
+
+export function toOklch(hex: string): Oklch {
+  const [l, a, b] = oklabOf(hex)
+  return { l, c: Math.hypot(a, b), h: ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360 }
+}
+
+export function fromOklch(l: number, c: number, h: number): string {
+  let chroma = c
+  for (let step = 0; step < 40; step++) {
+    const a = chroma * Math.cos((h * Math.PI) / 180)
+    const b = chroma * Math.sin((h * Math.PI) / 180)
+    const lr = (l + 0.3963377774 * a + 0.2158037573 * b) ** 3
+    const mr = (l - 0.1055613458 * a - 0.0638541728 * b) ** 3
+    const sr = (l - 0.0894841775 * a - 1.291485548 * b) ** 3
+    const raw = [4.0767416621 * lr - 3.3077115913 * mr + 0.2309699292 * sr, -1.2684380046 * lr + 2.6097574011 * mr - 0.3413193965 * sr, -0.0041960863 * lr - 0.7034186147 * mr + 1.707614701 * sr]
+    if (raw.every((value) => value >= -0.0005 && value <= 1.0005)) break
+    chroma *= 0.95
+  }
+  return hexOfOklab(l, chroma * Math.cos((h * Math.PI) / 180), chroma * Math.sin((h * Math.PI) / 180))
+}
+
+function luminance(hex: string): number {
+  const [r, g, b] = rgbOf(hex).map(toLinear)
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+export function contrast(a: string, b: string): number {
+  const x = luminance(a)
+  const y = luminance(b)
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
+}
+
+function mix(a: string, b: string, amount: number): string {
+  const [l1, a1, b1] = oklabOf(a)
+  const [l2, a2, b2] = oklabOf(b)
+  return hexOfOklab(l1 + (l2 - l1) * amount, a1 + (a2 - a1) * amount, b1 + (b2 - b1) * amount)
+}
+
+function fit(color: string, against: string, minimum: number): string {
+  if (contrast(color, against) >= minimum) return color
+  const { l, c, h } = toOklch(color)
+  const direction = luminance(against) > 0.4 ? -1 : 1
+  for (let step = 1; step <= 100; step++) {
+    const candidate = fromOklch(Math.min(1, Math.max(0, l + direction * step * 0.01)), c, h)
+    if (contrast(candidate, against) >= minimum) return candidate
+  }
+  return direction === -1 ? '#000000' : '#ffffff'
+}
+
+const dark = '#0c1723'
+
+function onColor(color: string): { fill: string; on: string } {
+  const white = contrast('#ffffff', color)
+  const black = contrast(dark, color)
+  const on = white >= black ? '#ffffff' : dark
+  if (Math.max(white, black) >= 4.5) return { fill: color, on }
+  return { fill: fit(color, on, 4.5), on }
+}
+
+const hueOf = (hex: string, fallback: string) => (toOklch(hex).c > 0.01 ? toOklch(hex).h : toOklch(fallback).h)
+
+export function deriveTheme(base: Base): Derived {
+  const surface = mix(base.background, '#ffffff', 0.8)
+  const brand = onColor(base.primary)
+  const cta = onColor(base.accent)
+  const primary = toOklch(base.primary)
+  const light: Tokens = {
+    bg: base.background,
+    surface,
+    text: fit(base.text, base.background, 7),
+    muted: fit(mix(base.text, base.background, 0.28), base.background, 4.5),
+    line: fit(mix(base.text, base.background, 0.55), surface, 3),
+    rule: mix(base.background, base.text, 0.1),
+    panel: base.secondary,
+    'panel-line': mix(base.secondary, base.text, 0.18),
+    brand: brand.fill,
+    'on-brand': brand.on,
+    'brand-text': fit(base.primary, surface, 4.5),
+    cta: cta.fill,
+    'on-cta': cta.on,
+    'cta-border': fit(mix(cta.fill, base.text, 0.45), surface, 3),
+    ink: fromOklch(0.24, Math.min(0.06, primary.c), primary.h),
+    'on-ink': fromOklch(0.97, 0.01, primary.h),
+  }
+  const hB = hueOf(base.background, base.primary)
+  const hP = primary.h
+  const hS = hueOf(base.secondary, base.primary)
+  const accent = toOklch(base.accent)
+  const accentFill = accent.l < 0.72 ? fromOklch(0.8, accent.c, accent.h) : base.accent
+  const accentOn = onColor(accentFill)
+  const darkTokens: Tokens = {
+    bg: fromOklch(0.17, 0.02, hB),
+    surface: fromOklch(0.22, 0.025, hB),
+    text: fromOklch(0.94, 0.012, hB),
+    muted: fromOklch(0.78, 0.02, hB),
+    line: fromOklch(0.6, 0.03, hB),
+    rule: fromOklch(0.3, 0.025, hB),
+    panel: fromOklch(0.255, 0.045, hS),
+    'panel-line': fromOklch(0.37, 0.07, hS),
+    brand: fromOklch(0.3, 0.1, hP),
+    'on-brand': fromOklch(0.97, 0.02, hP),
+    'brand-text': fromOklch(0.8, 0.11, hP),
+    cta: accentOn.fill,
+    'on-cta': accentOn.on,
+    'cta-border': fromOklch(0.92, 0.07, accent.h),
+    ink: fromOklch(0.13, 0.03, hP),
+    'on-ink': fromOklch(0.95, 0.012, hP),
+  }
+  darkTokens.text = fit(darkTokens.text, darkTokens.bg, 7)
+  darkTokens.muted = fit(darkTokens.muted, darkTokens.bg, 4.5)
+  darkTokens.line = fit(darkTokens.line, darkTokens.surface, 3)
+  darkTokens['brand-text'] = fit(darkTokens['brand-text'], darkTokens.surface, 4.5)
+  darkTokens['on-brand'] = fit(darkTokens['on-brand'], darkTokens.brand, 4.5)
+  darkTokens['cta-border'] = fit(darkTokens['cta-border'], darkTokens.surface, 3)
+  darkTokens['on-ink'] = fit(darkTokens['on-ink'], darkTokens.ink, 4.5)
+  return { light, dark: darkTokens }
+}
+
+export type PairCheck = { label: string; ratio: number; minimum: number; level: 'good' | 'ok' | 'fail' }
+
+const pairs: { label: string; front: keyof Tokens; back: keyof Tokens; minimum: number }[] = [
+  { label: 'Text on the background', front: 'text', back: 'bg', minimum: 4.5 },
+  { label: 'Text on a card', front: 'text', back: 'surface', minimum: 4.5 },
+  { label: 'Secondary text on the background', front: 'muted', back: 'bg', minimum: 4.5 },
+  { label: 'Text on a panel', front: 'text', back: 'panel', minimum: 4.5 },
+  { label: 'Text on the brand color', front: 'on-brand', back: 'brand', minimum: 4.5 },
+  { label: 'The brand color as text on a card', front: 'brand-text', back: 'surface', minimum: 4.5 },
+  { label: 'Text on the action button', front: 'on-cta', back: 'cta', minimum: 4.5 },
+  { label: 'Text on the dark band', front: 'on-ink', back: 'ink', minimum: 4.5 },
+  { label: 'Edge of the action button on a card', front: 'cta-border', back: 'surface', minimum: 3 },
+  { label: 'Border of a field on a card', front: 'line', back: 'surface', minimum: 3 },
+]
+
+export function checkPairs(tokens: Tokens): PairCheck[] {
+  return pairs.map(({ label, front, back, minimum }) => {
+    const ratio = contrast(tokens[front], tokens[back])
+    return { label, ratio, minimum, level: ratio >= 7 || (minimum === 3 && ratio >= 3) ? 'good' : ratio >= minimum ? 'ok' : 'fail' }
+  })
+}
+
+export function cssOf(tokens: Derived | null): string {
+  if (!tokens) return ''
+  const block = (set: Tokens, indent: string) => tokenNames.map((name) => `${indent}--${name}: ${set[name]};`).join('\n')
+  return `:root {\n${block(tokens.light, '  ')}\n}\n:root[data-theme='dark'] {\n${block(tokens.dark, '  ')}\n}\n@media (prefers-color-scheme: dark) {\n  :root:not([data-theme='light']) {\n${block(tokens.dark, '    ')}\n  }\n}\n`
+}

@@ -53,7 +53,7 @@ describe('signing in', () => {
     renderApp('/login')
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Enter your email address and password.')
-    expect(calls).toHaveLength(0)
+    expect(calls.filter((call) => call.path !== '/theme')).toHaveLength(0)
   })
 
   it('reports a network failure in words', async () => {

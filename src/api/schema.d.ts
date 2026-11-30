@@ -2057,6 +2057,223 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/theme": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The color tokens the storefront and the back office apply
+         * @description Public. `tokens` is null until a theme is saved; the apps then keep their built-in look.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The tokens */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicThemeResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/theme": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The saved theme with the five colors it was made from */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The theme, or null when none is saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ThemeResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        /**
+         * Save the theme
+         * @description Replaces the saved theme. Every token of both themes must be a #RRGGBB color and the pairs that carry text must be readable (4.5 to 1 for text, 3 to 1 for a button edge or a field border), otherwise 400 with the failing pairs in `details.contrast`.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ThemeRequest"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ThemeResponse"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        post?: never;
+        /** Go back to the built-in look */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Reset */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What each staff role may do
+         * @description Every staff permission with a label and a group, and for each role the keys it holds. The superadmin row is locked and holds every permission.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The matrix */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PermissionMatrixResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/permissions/{role}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace what a role may do
+         * @description Only `admin` and `management` can be edited (404 for any other role). The list replaces the role's permissions and takes effect at once on this server. `permission.manage` is never grantable. A role may end up with none.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    role: "admin" | "management";
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PermissionRoleRequest"];
+                };
+            };
+            responses: {
+                /** @description The role */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PermissionRoleResponse"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/promotions": {
         parameters: {
             query?: never;
@@ -3433,6 +3650,64 @@ export interface components {
         AdminPromotionListResponse: {
             data: components["schemas"]["AdminPromotion"][];
             meta: components["schemas"]["Meta"];
+        };
+        /** @description Keys bg, surface, text, muted, line, rule, panel, panel-line, brand, on-brand, brand-text, cta, on-cta, cta-border, ink and on-ink, each a #RRGGBB color. */
+        ThemeColors: {
+            [key: string]: string;
+        };
+        ThemeBase: {
+            text: string;
+            background: string;
+            primary: string;
+            secondary: string;
+            accent: string;
+        };
+        ThemeTokens: {
+            light: components["schemas"]["ThemeColors"];
+            dark: components["schemas"]["ThemeColors"];
+        };
+        ThemeRequest: {
+            base: components["schemas"]["ThemeBase"];
+            tokens: components["schemas"]["ThemeTokens"];
+        };
+        Theme: {
+            base: components["schemas"]["ThemeBase"];
+            tokens: components["schemas"]["ThemeTokens"];
+            /** Format: date-time */
+            updated_at: string;
+        };
+        ThemeResponse: {
+            data: components["schemas"]["Theme"] | null;
+        };
+        PublicThemeResponse: {
+            data: {
+                tokens: components["schemas"]["ThemeTokens"] | null;
+            };
+        };
+        PermissionInfo: {
+            key: string;
+            label: string;
+            group: string;
+        };
+        PermissionRole: {
+            /** @enum {string} */
+            role: "admin" | "management" | "superadmin";
+            name: string;
+            /** @description True for the superadmin, whose permissions cannot be edited. */
+            locked: boolean;
+            permissions: string[];
+        };
+        PermissionMatrixResponse: {
+            data: {
+                permissions: components["schemas"]["PermissionInfo"][];
+                roles: components["schemas"]["PermissionRole"][];
+            };
+        };
+        PermissionRoleRequest: {
+            permissions: string[];
+        };
+        PermissionRoleResponse: {
+            data: components["schemas"]["PermissionRole"];
         };
         PromotionDeleteRequest: {
             ids: string[];

@@ -111,3 +111,9 @@ The owner found the back office clean but colorless. The page was 98% neutral wi
 - **Calendar.** The date filters of the booking list (`Rental overlaps from`, `until (not included)`) open one range calendar when the input is clicked (`DateRangeFields`, `react-day-picker`); past days stay selectable because staff look at history; a touch screen keeps the native picker. The same look and rules as the storefront calendar.
 - **Measured (booking list, 1280px, both themes):** no text below 4.5:1, one element in the action color, 0 non-squircle corners, 0 static shadows, and no target under 44px (the table links are stretched over their rows, which the audit now counts); chromatic area 15 to 18% against 2% before. 94 tests pass.
 - **Not done yet:** the promotion form's start and end fields are `datetime-local` and still use the native picker; the other staff roles' pages were not all opened in this pass.
+
+## Permissions and Appearance pages (2026-11-30)
+- Permissions: a matrix of every staff permission (grouped) by role. Admin and Management are editable; the Superadmin column is always on and locked, and `permission.manage` can never be granted, so the owner cannot lock themselves out. A count of unsaved changes sits next to Reset and Save (P-07: plain action first, primary last).
+- Appearance: five base colors (Text, Background, Primary, Secondary, Accent) with a live preview of the storefront, a Light/Dark switch, and the measured contrast of each pair. The palette engine in `src/lib/palette.ts` works in oklch; the API checks contrast again and refuses a weak palette.
+- The saved tokens also drive this back office (`<style id="site-theme">`, the sidebar follows through `--side-*`). The contrast lights use text plus a mark, never color alone (C-20).
+- Reset asks first (I-04) and returns to the built-in colors.

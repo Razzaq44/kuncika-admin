@@ -24,6 +24,8 @@ export const permissionLabels: Record<string, string> = {
   'report.fleet.read': 'Fleet reports',
   'settings.manage': 'Business settings',
   'promotion.manage': 'Promotions, vouchers and their storefront banners',
+  'appearance.manage': 'The colors of the site',
+  'permission.manage': 'What each role may do',
   'commission.read': 'View commission',
   'commission.bill': 'Issue commission statements',
 }
