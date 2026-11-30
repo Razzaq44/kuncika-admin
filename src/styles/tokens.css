@@ -49,6 +49,14 @@
   --danger-tint: color-mix(in srgb, var(--danger) 12%, var(--surface));
   --neutral-tint: color-mix(in srgb, var(--muted) 12%, var(--surface));
 
+  --side-bg: var(--panel);
+  --side-text: var(--text);
+  --side-muted: var(--muted);
+  --side-hover: color-mix(in srgb, var(--brand) 12%, transparent);
+  --side-active: var(--surface);
+  --side-active-text: var(--brand-text);
+  --side-line: var(--panel-line);
+
   --shadow: 0 2px 6px rgb(27 39 55 / 0.08), 0 8px 24px rgb(27 39 55 / 0.12);
 
   color-scheme: light;
@@ -74,6 +82,14 @@
   --success: #72d699;
   --warning: #e7b369;
   --danger: #ffa194;
+
+  --side-bg: var(--ink);
+  --side-text: var(--on-ink);
+  --side-muted: color-mix(in srgb, var(--on-ink) 75%, transparent);
+  --side-hover: color-mix(in srgb, var(--on-ink) 14%, transparent);
+  --side-active: color-mix(in srgb, var(--on-ink) 20%, transparent);
+  --side-active-text: var(--on-ink);
+  --side-line: color-mix(in srgb, var(--on-ink) 30%, transparent);
 
   --shadow: 0 1px 2px rgb(3 7 18 / 0.5), 0 8px 24px rgb(3 7 18 / 0.5);
 
@@ -101,6 +117,14 @@
     --success: #72d699;
     --warning: #e7b369;
     --danger: #ffa194;
+
+    --side-bg: var(--ink);
+    --side-text: var(--on-ink);
+    --side-muted: color-mix(in srgb, var(--on-ink) 75%, transparent);
+    --side-hover: color-mix(in srgb, var(--on-ink) 14%, transparent);
+    --side-active: color-mix(in srgb, var(--on-ink) 20%, transparent);
+    --side-active-text: var(--on-ink);
+    --side-line: color-mix(in srgb, var(--on-ink) 30%, transparent);
 
     --shadow: 0 1px 2px rgb(3 7 18 / 0.5), 0 8px 24px rgb(3 7 18 / 0.5);
 

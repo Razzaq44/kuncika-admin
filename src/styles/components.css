@@ -254,8 +254,9 @@
   width: min(300px, 85vw);
   padding: var(--space-4);
   overflow-y: auto;
-  background: var(--ink);
-  color: var(--on-ink);
+  background: var(--side-bg);
+  color: var(--side-text);
+  border-right: var(--line-width) solid var(--side-line);
   visibility: hidden;
   transform: translateX(-100%);
   transition: transform 200ms, visibility 200ms;
@@ -283,7 +284,7 @@
 }
 
 .side-sub {
-  color: color-mix(in srgb, var(--on-ink) 75%, transparent);
+  color: var(--side-muted);
   font-size: var(--text-badge);
 }
 
@@ -298,23 +299,24 @@
   gap: var(--space-3);
   min-height: var(--control-height);
   padding: 0 var(--space-3);
-  color: var(--on-ink);
+  color: var(--side-text);
   border-radius: var(--radius-control);
   text-decoration: none;
 }
 
 .side-nav a:hover {
-  background: color-mix(in srgb, var(--on-ink) 14%, transparent);
+  background: var(--side-hover);
 }
 
 .side-nav a[aria-current='page'] {
-  background: color-mix(in srgb, var(--on-ink) 20%, transparent);
+  background: var(--side-active);
+  color: var(--side-active-text);
   box-shadow: inset 4px 0 0 var(--cta);
   font-weight: 600;
 }
 
 .shell-side :focus-visible {
-  outline-color: var(--on-ink);
+  outline-color: var(--side-text);
 }
 
 .side-foot {
@@ -329,7 +331,7 @@
   gap: var(--space-3);
   min-width: 0;
   padding-top: var(--space-3);
-  border-top: var(--line-width) solid color-mix(in srgb, var(--on-ink) 30%, transparent);
+  border-top: var(--line-width) solid var(--side-line);
 }
 
 .avatar {
@@ -339,7 +341,7 @@
   justify-content: center;
   width: var(--control-height);
   height: var(--control-height);
-  background: color-mix(in srgb, var(--on-ink) 20%, transparent);
+  background: var(--side-active);
   border-radius: 50%;
   font-weight: 600;
 }
@@ -356,19 +358,19 @@
 }
 
 .side-role {
-  color: color-mix(in srgb, var(--on-ink) 75%, transparent);
+  color: var(--side-muted);
   font-size: var(--text-badge);
 }
 
 .side-signout {
   width: 100%;
-  background: color-mix(in srgb, var(--on-ink) 14%, transparent);
+  background: var(--side-hover);
   border-color: transparent;
-  color: var(--on-ink);
+  color: var(--side-text);
 }
 
 .side-signout:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--on-ink) 24%, transparent);
+  background: var(--side-active);
 }
 
 .shell-top .btn-icon,
@@ -382,11 +384,11 @@
 }
 
 .side-top .btn-icon {
-  color: var(--on-ink);
+  color: var(--side-text);
 }
 
 .side-top .btn-icon:hover {
-  background: color-mix(in srgb, var(--on-ink) 14%, transparent);
+  background: var(--side-hover);
 }
 
 .shell-body {
