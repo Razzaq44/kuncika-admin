@@ -140,3 +140,7 @@ export const deleteMaintenance = (id: string, blockId: string) => unwrap(api.DEL
 export const deleteCars = (ids: string[]) => unwrap(api.POST('/admin/cars/delete', { body: { ids } }))
 
 export const deleteCar = (id: string) => unwrap(api.DELETE('/admin/cars/{id}', { params: { path: { id } } }))
+
+export type PromotionCar = Schemas['PromotionCar']
+
+export const searchPromotionCars = (q: string, signal?: AbortSignal) => unwrap(api.GET('/admin/promotions/cars', { params: { query: q ? { q } : {} }, signal }))

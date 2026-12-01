@@ -4,6 +4,8 @@ import { ApiError, asApiError } from '../api/errors'
 import { createCar, createMaintenance, deleteCar, deleteCarPhoto, deleteMaintenance, getCar, listMaintenance, updateCar, uploadCarPhoto, type Car, type CarDetail, type CarPhoto, type CarRequest, type MaintenanceBlock } from '../api/queries'
 import { useAuth } from '../auth/AuthContext'
 import { Alert } from '../components/Alert'
+import { NoticeDialog } from '../components/NoticeDialog'
+import { ErrorDialog } from '../components/ErrorDialog'
 import { Button } from '../components/Button'
 import { DateRangeFields } from '../components/DateRange'
 import { Dialog } from '../components/Dialog'
@@ -12,6 +14,7 @@ import { Switch } from '../components/Switch'
 import { TextField } from '../components/TextField'
 import { categoryLabels, fuelLabels, optionsOf, transmissionLabels } from '../lib/car'
 import { formatDate, formatRupiah } from '../lib/format'
+import { fieldErrorsOf, focusInvalid } from '../lib/fieldErrors'
 import { useResource } from '../lib/useResource'
 import { usePage } from '../lib/usePage'
 
@@ -34,7 +37,7 @@ const blank: Draft = { plate_number: '', brand: '', model: '', year: String(new 
 
 const maxMoney = 100000000
 
-const invalid = (message: string) => new ApiError(0, 'invalid', message)
+const invalid = (message: string, field?: string) => new ApiError(0, 'invalid', message, field)
 
 function draftOf(car: Car): Draft {
   return {
@@ -53,9 +56,9 @@ function draftOf(car: Car): Draft {
   }
 }
 
-function whole(text: string, label: string, min: number, max: number): number {
+function whole(text: string, label: string, min: number, max: number, field: string): number {
   const value = text.trim().replace(/[.\s]/g, '')
-  if (!/^\d+$/.test(value) || Number(value) < min || Number(value) > max) throw invalid(`${label} must be a whole number from ${min} to ${max.toLocaleString('id-ID')}.`)
+  if (!/^\d+$/.test(value) || Number(value) < min || Number(value) > max) throw invalid(`${label} must be a whole number from ${min} to ${max.toLocaleString('id-ID')}.`, field)
   return Number(value)
 }
 
@@ -63,21 +66,21 @@ function bodyOf(draft: Draft): CarRequest {
   const plate = draft.plate_number.trim()
   const brand = draft.brand.trim()
   const model = draft.model.trim()
-  if (brand === '') throw invalid('Enter the brand.')
-  if (model === '') throw invalid('Enter the model.')
-  if (plate === '') throw invalid('Enter the plate number.')
-  if (plate.length > 15) throw invalid('The plate number can be at most 15 characters.')
+  if (brand === '') throw invalid('Enter the brand.', 'brand')
+  if (model === '') throw invalid('Enter the model.', 'model')
+  if (plate === '') throw invalid('Enter the plate number.', 'plate_number')
+  if (plate.length > 15) throw invalid('The plate number can be at most 15 characters.', 'plate_number')
   return {
     plate_number: plate,
     brand,
     model,
-    year: whole(draft.year, 'The year', 1990, 2100),
+    year: whole(draft.year, 'The year', 1990, 2100, 'year'),
     category: draft.category as CarRequest['category'],
     transmission: draft.transmission as CarRequest['transmission'],
-    seats: whole(draft.seats, 'The number of seats', 1, 20),
+    seats: whole(draft.seats, 'The number of seats', 1, 20, 'seats'),
     fuel_type: draft.fuel_type as CarRequest['fuel_type'],
-    daily_rate: whole(draft.daily_rate, 'The price per day', 0, maxMoney),
-    driver_daily_fee: draft.driver_daily_fee.trim() === '' ? 0 : whole(draft.driver_daily_fee, 'The driver fee per day', 0, maxMoney),
+    daily_rate: whole(draft.daily_rate, 'The price per day', 0, maxMoney, 'daily_rate'),
+    driver_daily_fee: draft.driver_daily_fee.trim() === '' ? 0 : whole(draft.driver_daily_fee, 'The driver fee per day', 0, maxMoney, 'driver_daily_fee'),
     description: draft.description.trim() || undefined,
     status: draft.status as CarRequest['status'],
   }
@@ -120,19 +123,32 @@ function Editor({ car: initial }: { car: CarDetail | null }) {
   const [draft, setDraft] = useState<Draft>(initial ? draftOf(initial) : blank)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [notice, setNotice] = useState<string | null>((location.state as { notice?: string } | null)?.notice ?? null)
-  const set = (name: keyof Draft, value: string) => setDraft({ ...draft, [name]: value })
+  const set = (name: keyof Draft, value: string) => {
+    setDraft({ ...draft, [name]: value })
+    if (fieldErrors[name]) setFieldErrors({ ...fieldErrors, [name]: '' })
+  }
   const editable = can('car.write')
 
-  const save = async (event: FormEvent) => {
+  const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    const form = event.currentTarget
     setNotice(null)
     setProblem(null)
+    setFieldErrors({})
+    const fail = (error: unknown) => {
+      const found = asApiError(error)
+      const inline = fieldErrorsOf(form, found)
+      if (Object.keys(inline).length === 0) return setProblem(found.message)
+      setFieldErrors(inline)
+      focusInvalid(form)
+    }
     let body
     try {
       body = bodyOf(draft)
     } catch (error) {
-      setProblem(asApiError(error).message)
+      fail(error)
       return
     }
     setBusy(true)
@@ -147,7 +163,7 @@ function Editor({ car: initial }: { car: CarDetail | null }) {
         navigate(`/cars/${result.data.slug}`, { replace: true, state: { notice: 'Car added. You can add photos for it below.' } })
       }
     } catch (error) {
-      setProblem(asApiError(error).message)
+      fail(error)
     } finally {
       setBusy(false)
     }
@@ -202,28 +218,28 @@ function Editor({ car: initial }: { car: CarDetail | null }) {
           <span className={`status status-${draft.status === 'active' ? 'success' : 'neutral'}`}>{draft.status === 'active' ? 'Active' : 'Inactive'}</span>
         )}
       </div>
-      {notice && <Alert kind="success">{notice}</Alert>}
-      {problem && <Alert kind="error">{problem}</Alert>}
+      <NoticeDialog message={notice} onClose={() => setNotice(null)} />
+      <ErrorDialog message={problem} onClose={() => setProblem(null)} />
 
       <form className="panel stack" onSubmit={save} noValidate>
         <h2>Car</h2>
         <fieldset className="plain-fieldset" disabled={!editable}>
           <div className="form-columns">
-            <TextField label="Brand" value={draft.brand} maxLength={60} onChange={(event) => set('brand', event.target.value)} />
-            <TextField label="Model" value={draft.model} maxLength={60} onChange={(event) => set('model', event.target.value)} />
-            <TextField label="Year" inputMode="numeric" value={draft.year} onChange={(event) => set('year', event.target.value)} />
-            <TextField label="Plate number" value={draft.plate_number} maxLength={15} onChange={(event) => set('plate_number', event.target.value)} />
+            <TextField label="Brand" name="brand" error={fieldErrors.brand || undefined} value={draft.brand} maxLength={60} onChange={(event) => set('brand', event.target.value)} />
+            <TextField label="Model" name="model" error={fieldErrors.model || undefined} value={draft.model} maxLength={60} onChange={(event) => set('model', event.target.value)} />
+            <TextField label="Year" name="year" error={fieldErrors.year || undefined} inputMode="numeric" value={draft.year} onChange={(event) => set('year', event.target.value)} />
+            <TextField label="Plate number" name="plate_number" error={fieldErrors.plate_number || undefined} value={draft.plate_number} maxLength={15} onChange={(event) => set('plate_number', event.target.value)} />
             <SelectField label="Type" value={draft.category} onChange={(event) => set('category', event.target.value)} options={optionsOf(categoryLabels)} />
             <SelectField label="Transmission" value={draft.transmission} onChange={(event) => set('transmission', event.target.value)} options={optionsOf(transmissionLabels)} />
-            <TextField label="Seats" inputMode="numeric" value={draft.seats} onChange={(event) => set('seats', event.target.value)} />
+            <TextField label="Seats" name="seats" error={fieldErrors.seats || undefined} inputMode="numeric" value={draft.seats} onChange={(event) => set('seats', event.target.value)} />
             <SelectField label="Fuel" value={draft.fuel_type} onChange={(event) => set('fuel_type', event.target.value)} options={optionsOf(fuelLabels)} />
           </div>
         </fieldset>
         <h2>Price</h2>
         <fieldset className="plain-fieldset" disabled={!editable}>
           <div className="form-columns">
-            <TextField label="Price per day (Rp)" inputMode="numeric" value={draft.daily_rate} onChange={(event) => set('daily_rate', event.target.value)} />
-            <TextField label="Driver per day (Rp, optional)" inputMode="numeric" value={draft.driver_daily_fee} onChange={(event) => set('driver_daily_fee', event.target.value)} />
+            <TextField label="Price per day (Rp)" name="daily_rate" error={fieldErrors.daily_rate || undefined} inputMode="numeric" value={draft.daily_rate} onChange={(event) => set('daily_rate', event.target.value)} />
+            <TextField label="Driver per day (Rp, optional)" name="driver_daily_fee" error={fieldErrors.driver_daily_fee || undefined} inputMode="numeric" value={draft.driver_daily_fee} onChange={(event) => set('driver_daily_fee', event.target.value)} />
           </div>
           {draft.daily_rate.trim() !== '' && /^\d+$/.test(draft.daily_rate.trim()) && <p className="price-summary muted">Customers see {formatRupiah(Number(draft.daily_rate.trim()))} a day{draft.driver_daily_fee.trim() !== '' && /^\d+$/.test(draft.driver_daily_fee.trim()) ? `, or ${formatRupiah(Number(draft.daily_rate.trim()) + Number(draft.driver_daily_fee.trim()))} with a driver` : ''}.</p>}
         </fieldset>
@@ -333,8 +349,8 @@ function PhotosPanel({ car, editable, onChange }: { car: CarDetail; editable: bo
     <section className="panel stack" aria-labelledby="photos-title">
       <h2 id="photos-title">Photos</h2>
       <p className="muted">The first photo is the one customers see in the list. Add the front, the side, the rear and the inside. JPG, PNG or WebP, up to 5 MB each.</p>
-      {notice && <Alert kind="success">{notice}</Alert>}
-      {problem && <Alert kind="error">{problem}</Alert>}
+      <NoticeDialog message={notice} onClose={() => setNotice(null)} />
+      <ErrorDialog message={problem} onClose={() => setProblem(null)} />
       {car.photos.length === 0 && <p className="muted">This car has no photos yet.</p>}
       {car.photos.length > 0 && (
         <ul className="photo-grid">
@@ -446,8 +462,8 @@ function MaintenancePanel({ car, editable }: { car: CarDetail; editable: boolean
     <section className="panel stack" aria-labelledby="maintenance-title">
       <h2 id="maintenance-title">Maintenance</h2>
       <p className="muted">Days the car is in the workshop. It cannot be booked on them, and a block is refused while a booking already covers those days.</p>
-      {notice && <Alert kind="success">{notice}</Alert>}
-      {problem && <Alert kind="error">{problem}</Alert>}
+      <NoticeDialog message={notice} onClose={() => setNotice(null)} />
+      <ErrorDialog message={problem} onClose={() => setProblem(null)} />
       {state.status === 'loading' && <p role="status">Loading the maintenance days</p>}
       {state.status === 'error' && (
         <div className="stack">

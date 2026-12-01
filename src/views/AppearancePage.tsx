@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { asApiError } from '../api/errors'
 import { getTheme, resetTheme, saveTheme } from '../api/queries'
 import { Alert } from '../components/Alert'
+import { NoticeDialog } from '../components/NoticeDialog'
+import { ErrorDialog } from '../components/ErrorDialog'
 import { Button } from '../components/Button'
 import { Dialog } from '../components/Dialog'
 import { SelectField } from '../components/Fields'
@@ -149,8 +151,8 @@ export function AppearancePage() {
         <h1>Appearance</h1>
       </div>
       <p className="measure">Start from one color and a color harmony, or set every color yourself. The light and the dark theme each have their own five colors, and every pair of text and background is measured. Saving applies them to the storefront and to this back office.</p>
-      {problem && <Alert kind="error">{problem}</Alert>}
-      {notice && <Alert kind="success">{notice}</Alert>}
+      <ErrorDialog message={problem} onClose={() => setProblem(null)} />
+      <NoticeDialog message={notice} onClose={() => setNotice(null)} />
       <div className="appearance">
         <div className="stack">
           <section className="panel stack" aria-labelledby="seed-title">

@@ -43,3 +43,14 @@ export async function imageSize(file: File): Promise<{ width: number; height: nu
     return null
   }
 }
+
+const categoryNames: Record<string, string> = { city: 'City car', sedan: 'Sedan', suv: 'SUV', mpv: 'MPV', luxury: 'Luxury' }
+
+export function appliesTo(promotion: Promotion): string {
+  if (promotion.scope === 'all') return 'All cars'
+  const types = promotion.categories.map((value) => categoryNames[value] ?? value)
+  const names = promotion.cars.slice(0, 2).map((car) => car.name.replace(/ \d{4}$/, ''))
+  const more = promotion.cars.length > 2 ? ` +${promotion.cars.length - 2}` : ''
+  const all = [...types, ...names]
+  return all.length === 0 ? 'No cars left' : `${all.join(', ')}${more}`
+}

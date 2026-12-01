@@ -1,15 +1,19 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ApiError, asApiError } from '../api/errors'
-import { createPromotion, getPromotion, removeBannerImage, removePromotionBanner, replacePromotion, setPromotionBanner, uploadBannerImage, type Promotion } from '../api/queries'
+import { createPromotion, getPromotion, removeBannerImage, removePromotionBanner, replacePromotion, setPromotionBanner, uploadBannerImage, type Promotion, type PromotionCar } from '../api/queries'
 import { Alert } from '../components/Alert'
+import { NoticeDialog } from '../components/NoticeDialog'
+import { ErrorDialog } from '../components/ErrorDialog'
 import { Button } from '../components/Button'
 import { PromotionSwitch } from '../components/PromotionSwitch'
+import { ScopePicker, type Scope } from '../components/ScopePicker'
 import { kindWords, type Kind } from './PromotionsPage'
 import { Switch } from '../components/Switch'
 import { SelectField, TextAreaField } from '../components/Fields'
 import { TextField } from '../components/TextField'
 import { fitsBanner, fromLocalInput, imageSize, phaseOf, toLocalInput } from '../lib/promotion'
+import { fieldErrorsOf, focusInvalid } from '../lib/fieldErrors'
 import { useResource } from '../lib/useResource'
 import { usePage } from '../lib/usePage'
 
@@ -22,16 +26,17 @@ type Draft = {
   ends_at: string
   max_redemptions: string
   min_days: string
-  category: string
+  scope: Scope
+  categories: string[]
+  cars: PromotionCar[]
   status: string
   flash_sale: boolean
+  combinable: boolean
 }
 
-const blank: Draft = { name: '', code: '', discount_type: 'percent', discount_value: '', starts_at: '', ends_at: '', max_redemptions: '', min_days: '', category: '', status: 'active', flash_sale: false }
+const blank: Draft = { name: '', code: '', discount_type: 'percent', discount_value: '', starts_at: '', ends_at: '', max_redemptions: '', min_days: '', scope: 'all', categories: [], cars: [], status: 'active', flash_sale: false, combinable: false }
 
-const categories = ['city', 'sedan', 'suv', 'mpv', 'luxury']
-
-const invalid = (message: string) => new ApiError(0, 'invalid', message)
+const invalid = (message: string, field?: string) => new ApiError(0, 'invalid', message, field)
 
 function draftOf(promotion: Promotion): Draft {
   return {
@@ -43,33 +48,37 @@ function draftOf(promotion: Promotion): Draft {
     ends_at: toLocalInput(promotion.ends_at),
     max_redemptions: promotion.max_redemptions ? String(promotion.max_redemptions) : '',
     min_days: promotion.min_days ? String(promotion.min_days) : '',
-    category: promotion.category ?? '',
+    scope: promotion.scope,
+    categories: [...promotion.categories],
+    cars: [...promotion.cars],
     status: promotion.status,
     flash_sale: promotion.flash_sale,
+    combinable: promotion.combinable,
   }
 }
 
-function optionalWhole(text: string, label: string): number | undefined {
+function optionalWhole(text: string, label: string, field: string): number | undefined {
   const value = text.trim()
   if (value === '') return undefined
-  if (!/^\d+$/.test(value) || Number(value) < 1) throw invalid(`${label} must be a whole number of at least 1.`)
+  if (!/^\d+$/.test(value) || Number(value) < 1) throw invalid(`${label} must be a whole number of at least 1.`, field)
   return Number(value)
 }
 
-function bodyOf(draft: Draft, carId: string | null, kind: Kind) {
+function bodyOf(draft: Draft, kind: Kind) {
   const name = draft.name.trim()
-  if (name === '') throw invalid('Enter a name.')
+  if (name === '') throw invalid('Enter a name.', 'name')
   const code = draft.code.trim()
-  if (kind === 'voucher' && code === '') throw invalid('Enter the voucher code.')
+  if (kind === 'voucher' && code === '') throw invalid('Enter the voucher code.', 'code')
   const flash = kind === 'promotion' && draft.flash_sale
-  if (flash && draft.ends_at === '') throw invalid('A flash sale needs an end time.')
-  if (flash && draft.max_redemptions.trim() === '') throw invalid('A flash sale needs a quota.')
+  if (flash && draft.ends_at === '') throw invalid('A flash sale needs an end time.', 'ends_at')
+  if (flash && draft.max_redemptions.trim() === '') throw invalid('A flash sale needs a quota.', 'max_redemptions')
+  if (draft.scope === 'selected' && draft.categories.length === 0 && draft.cars.length === 0) throw invalid('Choose at least one type or one car.')
   const value = draft.discount_value.trim()
-  if (!/^\d+$/.test(value) || Number(value) < 1) throw invalid('The discount must be a whole number of at least 1.')
-  if (draft.discount_type === 'percent' && Number(value) > 100) throw invalid('A percent discount cannot be above 100.')
+  if (!/^\d+$/.test(value) || Number(value) < 1) throw invalid('The discount must be a whole number of at least 1.', 'discount_value')
+  if (draft.discount_type === 'percent' && Number(value) > 100) throw invalid('A percent discount cannot be above 100.', 'discount_value')
   const starts = fromLocalInput(draft.starts_at)
   const ends = fromLocalInput(draft.ends_at)
-  if (starts && ends && new Date(ends) <= new Date(starts)) throw invalid('The end must be after the start.')
+  if (starts && ends && new Date(ends) <= new Date(starts)) throw invalid('The end must be after the start.', 'ends_at')
   return {
     name,
     code: kind === 'voucher' ? code : undefined,
@@ -77,12 +86,14 @@ function bodyOf(draft: Draft, carId: string | null, kind: Kind) {
     discount_value: Number(value),
     starts_at: starts ?? undefined,
     ends_at: ends ?? undefined,
-    max_redemptions: optionalWhole(draft.max_redemptions, 'The usage limit'),
-    min_days: optionalWhole(draft.min_days, 'The minimum days'),
-    car_id: carId ?? undefined,
-    category: (draft.category || undefined) as 'city' | 'sedan' | 'suv' | 'mpv' | 'luxury' | undefined,
+    max_redemptions: optionalWhole(draft.max_redemptions, 'The usage limit', 'max_redemptions'),
+    min_days: optionalWhole(draft.min_days, 'The minimum days', 'min_days'),
+    scope: draft.scope,
+    categories: draft.scope === 'selected' && draft.categories.length > 0 ? (draft.categories as ('city' | 'sedan' | 'suv' | 'mpv' | 'luxury')[]) : undefined,
+    car_ids: draft.scope === 'selected' && draft.cars.length > 0 ? draft.cars.map((car) => car.id) : undefined,
     status: draft.status as 'active' | 'inactive',
     flash_sale: flash,
+    combinable: draft.combinable,
   }
 }
 
@@ -123,19 +134,32 @@ function Editor({ promotion: initial, kind }: { promotion: Promotion | null; kin
   const [draft, setDraft] = useState<Draft>(initial ? draftOf(initial) : blank)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [notice, setNotice] = useState<string | null>((location.state as { notice?: string } | null)?.notice ?? null)
-  const set = (name: keyof Draft, value: string) => setDraft({ ...draft, [name]: value })
+  const set = (name: keyof Draft, value: string) => {
+    setDraft({ ...draft, [name]: value })
+    if (fieldErrors[name]) setFieldErrors({ ...fieldErrors, [name]: '' })
+  }
   const phase = promotion ? phaseOf(promotion) : null
 
-  const save = async (event: FormEvent) => {
+  const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    const form = event.currentTarget
     setNotice(null)
     setProblem(null)
+    setFieldErrors({})
+    const fail = (error: unknown) => {
+      const found = asApiError(error)
+      const inline = fieldErrorsOf(form, found)
+      if (Object.keys(inline).length === 0) return setProblem(found.message)
+      setFieldErrors(inline)
+      focusInvalid(form)
+    }
     let body
     try {
-      body = bodyOf(draft, promotion?.car_id ?? null, kind)
+      body = bodyOf(draft, kind)
     } catch (error) {
-      setProblem(asApiError(error).message)
+      fail(error)
       return
     }
     setBusy(true)
@@ -150,7 +174,7 @@ function Editor({ promotion: initial, kind }: { promotion: Promotion | null; kin
         navigate(`${words.base}/${result.data.id}`, { replace: true, state: { notice: `${words.one.charAt(0).toUpperCase()}${words.one.slice(1)} created. You can add a banner for it below.` } })
       }
     } catch (error) {
-      setProblem(asApiError(error).message)
+      fail(error)
     } finally {
       setBusy(false)
     }
@@ -170,15 +194,38 @@ function Editor({ promotion: initial, kind }: { promotion: Promotion | null; kin
           </div>
         )}
       </div>
-      {notice && <Alert kind="success">{notice}</Alert>}
-      {problem && <Alert kind="error">{problem}</Alert>}
+      <NoticeDialog message={notice} onClose={() => setNotice(null)} />
+      <ErrorDialog message={problem} onClose={() => setProblem(null)} />
 
       <form className="panel stack" onSubmit={save} noValidate>
         <h2>{kind === 'voucher' ? 'Voucher' : 'Promotion'}</h2>
-        {kind === 'promotion' && <Switch name="Flash sale" labels={['Flash sale', 'Regular promotion']} checked={draft.flash_sale} onChange={(next) => setDraft({ ...draft, flash_sale: next })} />}
+        <div className="switch-list">
+          {kind === 'promotion' && <Switch name="Flash sale" labels={['Flash sale', 'Regular promotion']} checked={draft.flash_sale} onChange={(next) => setDraft({ ...draft, flash_sale: next })} />}
+          <Switch
+            name={kind === 'voucher' ? 'Use together with a promotion' : 'Use together with a voucher'}
+            labels={kind === 'voucher' ? ['Can be used together with a promotion', 'Not together with a promotion'] : ['Can be used together with a voucher', 'Not together with a voucher']}
+            checked={draft.combinable}
+            onChange={(next) => setDraft({ ...draft, combinable: next })}
+          />
+        </div>
         <div className="form-columns">
-          <TextField label="Name" value={draft.name} maxLength={100} onChange={(event) => set('name', event.target.value)} />
-          {kind === 'voucher' && <TextField label="Voucher code" value={draft.code} onChange={(event) => set('code', event.target.value)} />}
+          <TextField label="Name" name="name" error={fieldErrors.name || undefined} value={draft.name} maxLength={100} onChange={(event) => set('name', event.target.value)} />
+          {kind === 'voucher' && (
+            <TextField
+              label="Voucher code"
+              name="code"
+              error={fieldErrors.code || undefined}
+              value={draft.code}
+              maxLength={40}
+              hint="3 to 40 letters, digits, hyphens or underscores."
+              onChange={(event) => set('code', event.target.value)}
+              action={
+                <button type="button" className="btn" onClick={() => set('code', generateCode())}>
+                  Generate
+                </button>
+              }
+            />
+          )}
           <SelectField
             label="Discount type"
             value={draft.discount_type}
@@ -188,18 +235,12 @@ function Editor({ promotion: initial, kind }: { promotion: Promotion | null; kin
               { value: 'fixed', label: 'Fixed amount (Rp)' },
             ]}
           />
-          <TextField label={draft.discount_type === 'percent' ? 'Discount (%)' : 'Discount (Rp)'} inputMode="numeric" value={draft.discount_value} onChange={(event) => set('discount_value', event.target.value)} />
-          <TextField label="Starts (optional)" type="datetime-local" value={draft.starts_at} onChange={(event) => set('starts_at', event.target.value)} />
-          <TextField label={draft.flash_sale ? 'Ends' : 'Ends (optional)'} type="datetime-local" value={draft.ends_at} onChange={(event) => set('ends_at', event.target.value)} />
-          <TextField label={draft.flash_sale ? 'Quota (bookings)' : 'Usage limit (optional)'} inputMode="numeric" value={draft.max_redemptions} onChange={(event) => set('max_redemptions', event.target.value)} />
-          <TextField label="Minimum days (optional)" inputMode="numeric" value={draft.min_days} onChange={(event) => set('min_days', event.target.value)} />
-          <SelectField
-            label="Applies to"
-            value={draft.category}
-            disabled={Boolean(promotion?.car_id)}
-            onChange={(event) => set('category', event.target.value)}
-            options={[{ value: '', label: promotion?.car_id ? 'One specific car' : 'All cars' }, ...categories.map((value) => ({ value, label: `${value.charAt(0).toUpperCase()}${value.slice(1)} cars` }))]}
-          />
+          <TextField label={draft.discount_type === 'percent' ? 'Discount (%)' : 'Discount (Rp)'} name="discount_value" error={fieldErrors.discount_value || undefined} inputMode="numeric" value={draft.discount_value} onChange={(event) => set('discount_value', event.target.value)} />
+          <TextField label="Starts (optional)" name="starts_at" error={fieldErrors.starts_at || undefined} type="datetime-local" value={draft.starts_at} onChange={(event) => set('starts_at', event.target.value)} />
+          <TextField label={draft.flash_sale ? 'Ends' : 'Ends (optional)'} name="ends_at" error={fieldErrors.ends_at || undefined} type="datetime-local" value={draft.ends_at} onChange={(event) => set('ends_at', event.target.value)} />
+          <TextField label={draft.flash_sale ? 'Quota (bookings)' : 'Usage limit (optional)'} name="max_redemptions" error={fieldErrors.max_redemptions || undefined} inputMode="numeric" value={draft.max_redemptions} onChange={(event) => set('max_redemptions', event.target.value)} />
+          <TextField label="Minimum days (optional)" name="min_days" error={fieldErrors.min_days || undefined} inputMode="numeric" value={draft.min_days} onChange={(event) => set('min_days', event.target.value)} />
+          <ScopePicker scope={draft.scope} categories={draft.categories} cars={draft.cars} onScope={(scope) => setDraft({ ...draft, scope })} onCategories={(categories) => setDraft({ ...draft, categories })} onCars={(cars) => setDraft({ ...draft, cars })} />
         </div>
         {!promotion && <Switch name="Switch on right away" labels={['Active right away', 'Inactive until switched on']} checked={draft.status === 'active'} onChange={(next) => set('status', next ? 'active' : 'inactive')} />}
         <div className="save-bar">
@@ -283,8 +324,8 @@ function BannerPanel({ promotion, onChange }: { promotion: Promotion; onChange: 
           : 'This promotion has no banner. Add one to show it on the storefront while the promotion is live.'}{' '}
         When several banners are showing, the storefront rotates them in the order below.
       </p>
-      {notice && <Alert kind="success">{notice}</Alert>}
-      {problem && <Alert kind="error">{problem}</Alert>}
+      <NoticeDialog message={notice} onClose={() => setNotice(null)} />
+      <ErrorDialog message={problem} onClose={() => setProblem(null)} />
       <BannerPreview draft={draft} image={promotion.banner?.image_url ?? null} />
       <ImageField promotion={promotion} onChange={onChange} />
       <div className="banner-grid">
@@ -384,8 +425,8 @@ function ImageField({ promotion, onChange }: { promotion: Promotion; onChange: (
           {busy && <span className="muted" role="status">Working</span>}
         </div>
       )}
-      {notice && <Alert kind="success">{notice}</Alert>}
-      {problem && <Alert kind="error">{problem}</Alert>}
+      <NoticeDialog message={notice} onClose={() => setNotice(null)} />
+      <ErrorDialog message={problem} onClose={() => setProblem(null)} />
     </div>
   )
 }
@@ -405,4 +446,10 @@ function BannerPreview({ draft, image }: { draft: BannerDraft; image: string | n
       {draft.link.trim() && <span className="banner-live-button">{draft.link_label.trim() || 'See details'}</span>}
     </div>
   )
+}
+
+function generateCode(): string {
+  const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  const random = crypto.getRandomValues(new Uint32Array(8))
+  return Array.from(random, (value) => letters[value % letters.length]).join('')
 }

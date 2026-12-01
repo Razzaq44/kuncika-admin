@@ -67,7 +67,9 @@ describe('adding and editing a car', () => {
     const calls = asStaff({}, manager)
     renderApp('/cars/new')
     await userEvent.click(await screen.findByRole('button', { name: 'Add car' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Enter the brand.')
+    expect(await screen.findByText(/Enter\ the\ brand\./)).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByLabelText('Brand')).toHaveFocus())
+    expect(screen.getByLabelText('Brand')).toHaveAttribute('aria-invalid', 'true')
     expect(calls.some((call) => call.method === 'POST' && call.path.startsWith('/admin'))).toBe(false)
   })
 
@@ -130,7 +132,7 @@ describe('adding and editing a car', () => {
     await userEvent.type(screen.getByLabelText('Seats'), '7')
     await userEvent.type(screen.getByLabelText('Price per day (Rp)'), '4x')
     await userEvent.click(screen.getByRole('button', { name: 'Add car' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('The price per day must be a whole number')
+    expect(await screen.findByText(/The\ price\ per\ day\ must\ be\ a\ whole\ number/)).toBeInTheDocument()
   })
 
   it('saves a changed price and shows what the API refuses', async () => {
@@ -194,7 +196,8 @@ describe('the photos and the maintenance of a car', () => {
     expect(within(photos).getByText('Main photo')).toBeInTheDocument()
     const file = new File(['x'], 'rear.jpg', { type: 'image/jpeg' })
     await userEvent.upload(within(photos).getByLabelText('Add photos'), file)
-    expect(await within(photos).findByText('Photo added.')).toBeInTheDocument()
+    expect(await screen.findByText('Photo added.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'OK' }))
     expect(within(photos).getAllByRole('img')).toHaveLength(2)
 
     await userEvent.click(within(photos).getByRole('button', { name: 'Remove photo 1' }))

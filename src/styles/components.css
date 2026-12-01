@@ -930,6 +930,7 @@
 .dialog {
   width: min(520px, calc(100vw - var(--space-4) * 2));
   max-height: calc(100vh - var(--space-4) * 2);
+  margin: auto;
   padding: 0;
   color: var(--text);
   background: var(--surface);
@@ -1816,4 +1817,109 @@
   justify-content: space-between;
   gap: var(--space-3);
   padding: var(--space-2) 0;
+}
+
+.scope-picker {
+  grid-column: 1 / -1;
+}
+
+.scope-types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
+}
+
+.scope-cars {
+  max-height: 280px;
+  overflow-y: auto;
+  padding: var(--space-2) var(--space-4);
+  background: var(--surface);
+  border: var(--line-width) solid var(--line);
+  border-radius: var(--radius-control);
+}
+
+.scope-cars .choice {
+  align-items: flex-start;
+  padding: var(--space-1) 0;
+}
+
+.scope-cars .choice input {
+  margin-top: var(--space-2);
+}
+
+.switch-list {
+  display: grid;
+  justify-items: start;
+}
+
+.error-detail {
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+
+.notice-detail {
+  color: var(--success);
+  overflow-wrap: anywhere;
+}
+
+.input-row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.input-row .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.input-row .btn {
+  flex: none;
+  white-space: nowrap;
+}
+
+.dialog-result {
+  width: min(400px, calc(100vw - var(--space-4) * 2));
+}
+
+.dialog-result .dialog-body {
+  justify-items: center;
+  text-align: center;
+  padding: var(--space-6) var(--space-5) var(--space-5);
+}
+
+.dialog-result .dialog-actions {
+  justify-content: center;
+  width: 100%;
+}
+
+.dialog-result .dialog-actions .btn {
+  min-width: 160px;
+}
+
+.result-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+}
+
+.result-icon .icon {
+  width: 28px;
+  height: 28px;
+}
+
+.dialog-success .result-icon {
+  color: var(--success);
+  background: var(--success-tint);
+}
+
+.dialog-error .result-icon {
+  color: var(--danger);
+  background: var(--danger-tint);
+}
+
+.dialog-result .error-detail,
+.dialog-result .notice-detail {
+  color: var(--text);
 }

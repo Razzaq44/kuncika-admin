@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { ApiError, asApiError } from '../api/errors'
 import { cancelBooking, completeBooking, recordPickup, recordRefund, recordReturn, type AdminBookingDetail } from '../api/queries'
 import { formatNumber, formatRupiah } from '../lib/format'
-import { Alert } from './Alert'
+import { ErrorDialog } from './ErrorDialog'
 import { Button } from './Button'
 import { Dialog } from './Dialog'
 import { TextAreaField } from './Fields'
@@ -43,7 +43,7 @@ function ActionForm({ title, submitLabel, danger = false, closeLabel = 'Close', 
   return (
     <Dialog title={title} onClose={onClose}>
       <form className="dialog-form" onSubmit={submit} noValidate>
-        {problem && <Alert kind="error">{problem}</Alert>}
+        <ErrorDialog message={problem} onClose={() => setProblem(null)} />
         {children}
         <div className="dialog-actions">
           <button type="button" className="btn btn-plain" onClick={onClose}>

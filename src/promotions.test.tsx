@@ -1,4 +1,4 @@
-import { cleanup, screen, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
 import { asStaff, json, renderApp } from './test/helpers'
@@ -13,8 +13,10 @@ const promo = (overrides: Record<string, unknown> = {}) => ({
   ends_at: null,
   max_redemptions: null,
   min_days: null,
-  car_id: null,
-  category: null,
+  scope: 'all',
+  categories: [],
+  cars: [],
+  combinable: false,
   status: 'active',
   flash_sale: false,
   redeemed: 0,
@@ -51,7 +53,7 @@ describe('the promotion list', () => {
       {
         'GET /admin/promotions': list([
           promo({ banner: banner() }),
-          promo({ id: 'p2', name: 'Voucher', code: 'HELLO10', discount_type: 'fixed', discount_value: 50000, live: false, status: 'inactive', banner: banner({ status: 'inactive' }) }),
+          promo({ id: 'p2', name: 'Fixed off', discount_type: 'fixed', discount_value: 50000, live: false, status: 'inactive', banner: banner({ status: 'inactive' }) }),
           promo({ id: 'p3', name: 'Later', live: false, starts_at: '2999-01-01T00:00:00Z' }),
           promo({ id: 'p4', name: 'Over', live: false, ends_at: '2020-01-01T00:00:00Z' }),
           promo({ id: 'p5', name: 'Capped', live: false, max_redemptions: 5, redeemed: 5 }),
@@ -64,16 +66,17 @@ describe('the promotion list', () => {
     expect(within(rows[0]).getByRole('link', { name: 'Year-end sale' })).toHaveAttribute('href', '/promotions/p1')
     expect(within(rows[0]).getByText('15%')).toBeInTheDocument()
     expect(within(rows[0]).getByText('Live')).toBeInTheDocument()
-    expect(rows[0].querySelectorAll('td')[4]).toHaveTextContent('On')
-    expect(within(rows[1]).getByText('HELLO10')).toBeInTheDocument()
+    expect(rows[0].querySelectorAll('td')[5]).toHaveTextContent('On')
+    expect(within(rows[0]).getByText('Regular promotion')).toBeInTheDocument()
+    expect(within(rows[0]).getByText('All cars')).toBeInTheDocument()
     expect(within(rows[1]).getByText('Rp 50.000')).toBeInTheDocument()
     expect(within(rows[1]).getByText('Inactive')).toBeInTheDocument()
-    expect(rows[1].querySelectorAll('td')[4]).toHaveTextContent('Off')
+    expect(rows[1].querySelectorAll('td')[5]).toHaveTextContent('Off')
     expect(within(rows[2]).getByText('Scheduled')).toBeInTheDocument()
     expect(within(rows[2]).getByText('None')).toBeInTheDocument()
     expect(within(rows[3]).getByText('Ended')).toBeInTheDocument()
     expect(within(rows[4]).getByText('Used up')).toBeInTheDocument()
-    expect(within(rows[4]).getByText('5 of 5 used')).toBeInTheDocument()
+    expect(rows[4].querySelectorAll('td')[3]).toHaveTextContent('5 of 5')
   })
 
   it('sends the filters to the API and offers a way to start a new promotion', async () => {
@@ -286,11 +289,13 @@ describe('creating a promotion', () => {
     await userEvent.type(screen.getByLabelText('Voucher code'), 'WEEKEND')
     await userEvent.type(screen.getByLabelText('Discount (%)'), '20')
     await userEvent.type(screen.getByLabelText('Minimum days (optional)'), '2')
-    await userEvent.selectOptions(screen.getByLabelText('Applies to'), 'suv')
+    await userEvent.selectOptions(screen.getByLabelText('Applies to'), 'selected')
+    await userEvent.click(screen.getByRole('checkbox', { name: 'SUV' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'MPV' }))
     await userEvent.click(screen.getByRole('button', { name: 'Create voucher' }))
     expect(await screen.findByText('Voucher created. You can add a banner for it below.')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Weekend' })).toBeInTheDocument()
-    expect(body).toEqual({ name: 'Weekend', code: 'WEEKEND', discount_type: 'percent', discount_value: 20, min_days: 2, category: 'suv', status: 'active', flash_sale: false })
+    expect(body).toEqual({ name: 'Weekend', code: 'WEEKEND', discount_type: 'percent', discount_value: 20, min_days: 2, scope: 'selected', categories: ['suv', 'mpv'], status: 'active', flash_sale: false, combinable: false })
   })
 
   it('checks the form before calling the API', async () => {
@@ -299,18 +304,18 @@ describe('creating a promotion', () => {
     await screen.findByLabelText('Name')
     const before = calls.length
     await userEvent.click(screen.getByRole('button', { name: 'Create promotion' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Enter a name.')
+    expect(await screen.findByText(/Enter\ a\ name\./)).toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('Name'), 'X')
     await userEvent.type(screen.getByLabelText('Discount (%)'), '150')
     await userEvent.click(screen.getByRole('button', { name: 'Create promotion' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('A percent discount cannot be above 100.')
+    expect(await screen.findByText(/A\ percent\ discount\ cannot\ be\ above\ 100\./)).toBeInTheDocument()
     await userEvent.selectOptions(screen.getByLabelText('Discount type'), 'fixed')
     await userEvent.clear(screen.getByLabelText('Discount (Rp)'))
     await userEvent.type(screen.getByLabelText('Discount (Rp)'), '50000')
     await userEvent.type(screen.getByLabelText('Starts (optional)'), '2026-12-10T10:00')
     await userEvent.type(screen.getByLabelText('Ends (optional)'), '2026-12-01T10:00')
     await userEvent.click(screen.getByRole('button', { name: 'Create promotion' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('The end must be after the start.')
+    expect(await screen.findByText(/The\ end\ must\ be\ after\ the\ start\./)).toBeInTheDocument()
     expect(calls.length).toBe(before)
   })
 
@@ -332,21 +337,29 @@ describe('editing a promotion', () => {
     renderApp('/promotions/p1')
   }
 
-  it('replaces the promotion and keeps a specific car it cannot show', async () => {
+  it('shows the cars a promotion is for, and sends them back when it is saved', async () => {
     let body: unknown
-    open(promo({ car_id: '11111111-1111-1111-1111-111111111111', max_redemptions: 10 }), {
+    const cars = [
+      { id: '11111111-1111-4111-8111-111111111111', name: 'Toyota Agya 2021', plate_number: 'B 1 AGY' },
+      { id: '22222222-2222-4222-8222-222222222222', name: 'Toyota Camry 2022', plate_number: 'B 2 CMY' },
+    ]
+    open(promo({ scope: 'selected', cars, max_redemptions: 10 }), {
       'PUT /admin/promotions/p1': async (request: Request) => {
         body = await request.json()
-        return json(200, { data: promo({ name: 'Renamed', car_id: '11111111-1111-1111-1111-111111111111', max_redemptions: 10 }) })
+        return json(200, { data: promo({ name: 'Renamed', scope: 'selected', cars, max_redemptions: 10 }) })
       },
+      'GET /admin/promotions/cars': json(200, { data: cars }),
     } as never)
     const name = await screen.findByLabelText('Name')
-    expect(screen.getByLabelText('Applies to')).toBeDisabled()
+    expect(screen.getByLabelText('Applies to')).toHaveValue('selected')
+    const chosen = screen.getByRole('group', { name: 'Chosen cars' })
+    expect(within(chosen).getByRole('button', { name: 'Remove the car Toyota Agya 2021' })).toBeInTheDocument()
     await userEvent.clear(name)
     await userEvent.type(name, 'Renamed')
     await userEvent.click(screen.getByRole('button', { name: 'Save promotion' }))
     expect(await screen.findByText('Promotion saved.')).toBeInTheDocument()
-    expect(body).toMatchObject({ name: 'Renamed', car_id: '11111111-1111-1111-1111-111111111111', max_redemptions: 10, discount_value: 15 })
+    expect(body).toMatchObject({ name: 'Renamed', scope: 'selected', car_ids: cars.map((car) => car.id), max_redemptions: 10, discount_value: 15 })
+    expect(body).not.toHaveProperty('categories')
   })
 
   it('says when a promotion does not exist', async () => {
@@ -575,7 +588,7 @@ describe('vouchers and flash sales', () => {
     await userEvent.type(await screen.findByLabelText('Name'), 'No code')
     await userEvent.type(screen.getByLabelText('Discount (%)'), '10')
     await userEvent.click(screen.getByRole('button', { name: 'Create voucher' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Enter the voucher code.')
+    expect(await screen.findByText(/Enter\ the\ voucher\ code\./)).toBeInTheDocument()
     expect(calls.some((call) => call.method === 'POST' && call.path.startsWith('/admin'))).toBe(false)
   })
 
@@ -599,10 +612,10 @@ describe('vouchers and flash sales', () => {
     expect(screen.getByLabelText('Ends')).toBeInTheDocument()
     expect(screen.getByLabelText('Quota (bookings)')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Create promotion' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('A flash sale needs an end time.')
+    expect(await screen.findByText(/A\ flash\ sale\ needs\ an\ end\ time\./)).toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('Ends'), '2099-12-02T12:00')
     await userEvent.click(screen.getByRole('button', { name: 'Create promotion' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('A flash sale needs a quota.')
+    expect(await screen.findByText(/A\ flash\ sale\ needs\ a\ quota\./)).toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('Quota (bookings)'), '30')
     await userEvent.click(screen.getByRole('button', { name: 'Create promotion' }))
     expect(await screen.findByText('Promotion created. You can add a banner for it below.')).toBeInTheDocument()
@@ -614,5 +627,156 @@ describe('vouchers and flash sales', () => {
     asStaff({ 'GET /admin/promotions': list([promo({ name: 'Midnight', flash_sale: true, ends_at: '2099-12-02T12:00:00Z', max_redemptions: 30 })]) }, permissions)
     renderApp('/promotions')
     expect(await screen.findByText('Flash sale')).toBeInTheDocument()
+  })
+})
+
+describe('choosing which cars a promotion applies to', () => {
+  const agya = { id: '11111111-1111-4111-8111-111111111111', name: 'Toyota Agya 2021', plate_number: 'B 1 AGY' }
+  const camry = { id: '22222222-2222-4222-8222-222222222222', name: 'Toyota Camry 2022', plate_number: 'B 2 CMY' }
+  const hiace = { id: '33333333-3333-4333-8333-333333333333', name: 'Toyota Hiace 2020', plate_number: 'B 3 HCE' }
+
+  const create = (extra: Record<string, unknown> = {}) => {
+    const sent: { body?: Record<string, unknown>; searches: string[] } = { searches: [] }
+    asStaff(
+      {
+        'GET /admin/promotions/cars': (request: Request) => {
+          const q = new URL(request.url).searchParams.get('q') ?? ''
+          sent.searches.push(q)
+          return json(200, { data: [agya, camry, hiace].filter((car) => `${car.name} ${car.plate_number}`.toLowerCase().includes(q.toLowerCase())) })
+        },
+        'POST /admin/promotions': async (request: Request) => {
+          sent.body = await request.json()
+          return json(201, { data: promo({ id: 'p6', name: 'Chosen' }) })
+        },
+        'GET /admin/promotions/p6': json(200, { data: promo({ id: 'p6', name: 'Chosen' }) }),
+        ...extra,
+      } as never,
+      permissions,
+    )
+    return sent
+  }
+
+  it('applies to every car unless told otherwise, and sends nothing extra', async () => {
+    const sent = create()
+    renderApp('/promotions/new')
+    await userEvent.type(await screen.findByLabelText('Name'), 'Everything')
+    await userEvent.type(screen.getByLabelText('Discount (%)'), '10')
+    expect(screen.getByLabelText('Applies to')).toHaveValue('all')
+    await userEvent.click(screen.getByRole('button', { name: 'Create promotion' }))
+    await screen.findByText('Promotion created. You can add a banner for it below.')
+    expect(sent.body).toMatchObject({ scope: 'all' })
+    expect(sent.body).not.toHaveProperty('categories')
+    expect(sent.body).not.toHaveProperty('car_ids')
+  })
+
+  it('chooses several types of car at once', async () => {
+    const sent = create()
+    renderApp('/promotions/new')
+    await userEvent.type(await screen.findByLabelText('Name'), 'City and SUV')
+    await userEvent.type(screen.getByLabelText('Discount (%)'), '10')
+    await userEvent.selectOptions(screen.getByLabelText('Applies to'), 'selected')
+    await userEvent.click(screen.getByRole('button', { name: 'Create promotion' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Choose at least one type or one car.')
+    await userEvent.click(screen.getByRole('checkbox', { name: 'City car' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'SUV' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Create promotion' }))
+    await screen.findByText('Promotion created. You can add a banner for it below.')
+    expect(sent.body).toMatchObject({ scope: 'selected', categories: ['city', 'suv'] })
+    expect(sent.body).not.toHaveProperty('car_ids')
+  })
+
+  it('chooses specific cars from a searchable list and shows them as chips', async () => {
+    const sent = create()
+    renderApp('/promotions/new')
+    await userEvent.type(await screen.findByLabelText('Name'), 'Four units')
+    await userEvent.type(screen.getByLabelText('Discount (%)'), '10')
+    await userEvent.selectOptions(screen.getByLabelText('Applies to'), 'selected')
+    await userEvent.click(screen.getByRole('button', { name: 'Create promotion' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Choose at least one type or one car.')
+    const list = await screen.findByRole('group', { name: 'Cars to choose from' })
+    await userEvent.click(await within(list).findByRole('checkbox', { name: /Toyota Agya 2021/ }))
+    await userEvent.click(within(list).getByRole('checkbox', { name: /Toyota Hiace 2020/ }))
+    const chips = screen.getByRole('group', { name: 'Chosen cars' })
+    expect(within(chips).getAllByRole('button', { name: /^Remove the car/ })).toHaveLength(2)
+
+    await userEvent.type(screen.getByLabelText('Add specific cars'), 'camry')
+    await waitFor(() => expect(sent.searches).toContain('camry'))
+    await userEvent.click(await within(screen.getByRole('group', { name: 'Cars to choose from' })).findByRole('checkbox', { name: /Toyota Camry 2022/ }))
+    expect(within(screen.getByRole('group', { name: 'Chosen cars' })).getAllByRole('button', { name: /^Remove the car/ })).toHaveLength(3)
+
+    await userEvent.click(within(screen.getByRole('group', { name: 'Chosen cars' })).getByRole('button', { name: 'Remove the car Toyota Hiace 2020' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Create promotion' }))
+    await screen.findByText('Promotion created. You can add a banner for it below.')
+    expect(sent.body).toMatchObject({ scope: 'selected', car_ids: [agya.id, camry.id] })
+    expect(sent.body).not.toHaveProperty('categories')
+  })
+
+  it('says in the list which types or cars a promotion is for', async () => {
+    asStaff(
+      {
+        'GET /admin/promotions': list([
+          promo({ id: 'a', name: 'Types', scope: 'selected', categories: ['city', 'suv'] }),
+          promo({ id: 'b', name: 'Cars', scope: 'selected', cars: [agya, camry, hiace] }),
+          promo({ id: 'c', name: 'Gone', scope: 'selected', cars: [] }),
+          promo({ id: 'd', name: 'Both', scope: 'selected', categories: ['suv', 'luxury'], cars: [{ id: 'x', name: 'Honda Brio 2023', plate_number: 'B 9 BRO' }] }),
+        ]),
+      },
+      permissions,
+    )
+    renderApp('/promotions')
+    expect(await screen.findByText('City car, SUV')).toBeInTheDocument()
+    expect(screen.getByText('Toyota Agya, Toyota Camry +1')).toBeInTheDocument()
+    expect(screen.getByText('No cars left')).toBeInTheDocument()
+    expect(screen.getByText('SUV, Luxury, Honda Brio')).toBeInTheDocument()
+  })
+
+  it('picks types and specific cars together: SUV, Luxury and one Honda Brio', async () => {
+    const sent = create()
+    renderApp('/promotions/new')
+    await userEvent.type(await screen.findByLabelText('Name'), 'Mixed')
+    await userEvent.type(screen.getByLabelText('Discount (%)'), '10')
+    await userEvent.selectOptions(screen.getByLabelText('Applies to'), 'selected')
+    await userEvent.click(screen.getByRole('checkbox', { name: 'SUV' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Luxury' }))
+    await userEvent.click(await within(await screen.findByRole('group', { name: 'Cars to choose from' })).findByRole('checkbox', { name: /Toyota Camry 2022/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Create promotion' }))
+    await screen.findByText('Promotion created. You can add a banner for it below.')
+    expect(sent.body).toMatchObject({ scope: 'selected', categories: ['suv', 'luxury'], car_ids: [camry.id] })
+  })
+})
+
+describe('whether a promotion or voucher combines', () => {
+  it('is off by default, can be switched on, and is sent', async () => {
+    let body: Record<string, unknown> | undefined
+    asStaff(
+      {
+        'POST /admin/promotions': async (request: Request) => {
+          body = await request.json()
+          return json(201, { data: promo({ id: 'p5', name: 'Friendly', combinable: true }) })
+        },
+        'GET /admin/promotions/p5': json(200, { data: promo({ id: 'p5', name: 'Friendly', combinable: true }) }),
+      },
+      permissions,
+    )
+    renderApp('/promotions/new')
+    await userEvent.type(await screen.findByLabelText('Name'), 'Friendly')
+    await userEvent.type(screen.getByLabelText('Discount (%)'), '10')
+    const toggle = screen.getByRole('switch', { name: 'Use together with a voucher' })
+    expect(toggle).toHaveAttribute('aria-checked', 'false')
+    await userEvent.click(toggle)
+    expect(screen.getByText('Can be used together with a voucher')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Create promotion' }))
+    await screen.findByText('Promotion created. You can add a banner for it below.')
+    expect(body).toMatchObject({ combinable: true })
+  })
+
+  it('says on a voucher that it combines with a promotion, and the list notes it', async () => {
+    asStaff({ 'GET /admin/promotions': list([promo({ id: 'v1', name: 'Welcome', code: 'WELCOME10', combinable: true })]) }, ['voucher.manage'])
+    renderApp('/vouchers')
+    expect(await screen.findByText(/All cars, with a promotion/)).toBeInTheDocument()
+    cleanup()
+    asStaff({ 'GET /admin/promotions/v1': json(200, { data: promo({ id: 'v1', name: 'Welcome', code: 'WELCOME10', combinable: true }) }) }, ['voucher.manage'])
+    renderApp('/vouchers/v1')
+    expect(await screen.findByRole('switch', { name: 'Use together with a promotion' })).toHaveAttribute('aria-checked', 'true')
   })
 })

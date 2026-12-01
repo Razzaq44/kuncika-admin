@@ -169,3 +169,23 @@ The Bookings filters no longer fold behind a "Filters" button on a narrow screen
 - "Start from one color": pick a primary and a color harmony and apply it to both themes. The harmony only moves the accent around the color wheel (monochromatic 0 degrees, analogous +30 with the secondary tint at -20, complementary +180, split complementary +150, triadic +120); background, text and secondary are tints of the primary's hue (C-10), and the dark primary is lightened until it is visible on a dark page. Every generated palette is tested to pass every check in both themes.
 - New checks: the brand color against the page and against a card, 3:1 (WCAG 1.4.11). Before, only the brand as text and the text on the brand were measured, so a dark primary could pass at 6:1 as text and still melt into a dark page as a fill. The engine now lifts (or darkens) the brand fill until both checks hold, and the API refuses a theme that fails them.
 - The role rows show the weakest of their checks (Primary: text on the brand and the brand against the page); field hints are gone (P-14).
+
+## Which cars a promotion or voucher applies to (2026-12-01)
+- "Applies to" has three choices: All cars, Some types of car (any number of the five types, as checkboxes) and Specific cars (a searchable list with checkboxes; the cars chosen show as chips that can be removed one by one, with Clear all). The cars list comes from `GET /admin/promotions/cars`, which needs only a promotion or voucher permission, not a car permission.
+- The list says in words what each is for under the name (vouchers) or under the discount (promotions): "All cars", "City car, SUV", "Toyota Agya, Toyota Camry +2". A promotion whose chosen cars were all deleted says "No cars left" and applies to nothing; it never falls back to all cars.
+- The two lists differ on purpose: Vouchers have a Code column and Used, no Banner column; Promotions show Regular promotion or Flash sale under the name, a Quota column and the Banner column.
+
+## Types and cars together, and combining (2026-12-01)
+- "Applies to" is All cars or Selected types and cars. Selected shows the type checkboxes and the specific-cars picker together, so a promotion can be for SUV, Luxury and one Honda Brio; the cars it matches are the chosen types plus the chosen cars. One of the two is enough.
+- Every promotion and voucher has a switch, off by default: "Can be used together with a voucher" on a promotion and "Can be used together with a promotion" on a voucher. They combine only when both say yes; the price is then the promotion first, and the voucher on what is left. If either says no, only the larger of the two applies, as before. The list notes ", with a voucher" or ", with a promotion" under the name.
+- The switches stand one above the other, never side by side.
+
+## Save errors
+
+A failed save opens a modal dialog ("Could not save") instead of a banner at the top, so the user sees it where they pressed Save and need not scroll. It names each invalid field and why, built from the API `details` in `src/api/errors.ts`. Load errors of a whole page stay inline. Reason: the feedback must appear at the point of action (I-03, A-05).
+
+A successful save, upload or delete also opens a dialog ("Done") with an OK button, in every create, edit and delete flow, so the result is as hard to miss as a failure.
+
+## Field errors and result dialogs
+
+A failed validation (client or server) shows the message under its field, scrolls the field to the middle and focuses it (F-17); `ApiError.field` and `fields` carry the field names and `src/lib/fieldErrors.ts` maps them to the inputs. A problem with no field of its own opens the "Could not save" dialog. Result dialogs are centered with an icon in a tinted circle, a title, the message and one button (F-18). The voucher code field holds its Generate button in the same row (`.input-row`).

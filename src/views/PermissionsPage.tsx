@@ -3,6 +3,8 @@ import { asApiError } from '../api/errors'
 import { getPermissions, replaceRolePermissions, type PermissionMatrix } from '../api/queries'
 import { AccessLog } from '../components/AccessLog'
 import { Alert } from '../components/Alert'
+import { NoticeDialog } from '../components/NoticeDialog'
+import { ErrorDialog } from '../components/ErrorDialog'
 import { Button } from '../components/Button'
 import { SelectField } from '../components/Fields'
 import { useResource } from '../lib/useResource'
@@ -95,8 +97,8 @@ export function PermissionsPage() {
         <h1>Permissions</h1>
       </div>
       <p className="measure">Pick a role, then choose what it may do. The superadmin always keeps the permission to change permissions, so nobody can lock themselves out. A customer is not a staff role and is not listed.</p>
-      {problem && <Alert kind="error">{problem}</Alert>}
-      {notice && <Alert kind="success">{notice}</Alert>}
+      <ErrorDialog message={problem} onClose={() => setProblem(null)} />
+      <NoticeDialog message={notice} onClose={() => setNotice(null)} />
       <div className="panel stack">
         <SelectField
           label="Role"

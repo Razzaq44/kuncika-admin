@@ -1,8 +1,8 @@
-import { useId, type InputHTMLAttributes } from 'react'
+import { useId, type InputHTMLAttributes, type ReactNode } from 'react'
 
-type Props = InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string; hint?: string; hideLabel?: boolean }
+type Props = InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string; hint?: string; hideLabel?: boolean; action?: ReactNode }
 
-export function TextField({ label, error, hint, hideLabel, ...rest }: Props) {
+export function TextField({ label, error, hint, hideLabel, action, ...rest }: Props) {
   const id = useId()
   const errorId = `${id}-error`
   const hintId = `${id}-hint`
@@ -20,7 +20,10 @@ export function TextField({ label, error, hint, hideLabel, ...rest }: Props) {
           </svg>
         </div>
       ) : (
-        <input id={id} className="input" aria-invalid={error ? true : undefined} aria-describedby={[error ? errorId : null, hint ? hintId : null].filter(Boolean).join(' ') || undefined} {...rest} />
+        <div className="input-row">
+          <input id={id} className="input" aria-invalid={error ? true : undefined} aria-describedby={[error ? errorId : null, hint ? hintId : null].filter(Boolean).join(' ') || undefined} {...rest} />
+          {action}
+        </div>
       )}
       {hint && (
         <p id={hintId} className="muted">

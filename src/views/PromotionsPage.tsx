@@ -4,6 +4,8 @@ import { asApiError } from '../api/errors'
 import { deletePromotions, listPromotions, type Promotion, type PromotionFilters } from '../api/queries'
 import { ActiveFilters } from '../components/ActiveFilters'
 import { Alert } from '../components/Alert'
+import { NoticeDialog } from '../components/NoticeDialog'
+import { ErrorDialog } from '../components/ErrorDialog'
 import { Button } from '../components/Button'
 import { Dialog } from '../components/Dialog'
 import { SelectField } from '../components/Fields'
@@ -12,7 +14,7 @@ import { PromotionSwitch } from '../components/PromotionSwitch'
 import { Pager } from '../components/Pager'
 import { TextField } from '../components/TextField'
 import { formatDate } from '../lib/format'
-import { discountLabel, phaseOf } from '../lib/promotion'
+import { appliesTo, discountLabel, phaseOf } from '../lib/promotion'
 import { useResource } from '../lib/useResource'
 import { usePage } from '../lib/usePage'
 
@@ -42,12 +44,12 @@ export function PromotionsPage({ kind = 'promotion' }: { kind?: Kind }) {
     setChanged({})
     setSelected([])
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key])
+  }, [key, kind])
 
   const filters: PromotionFilters = { kind, page, per_page: perPage }
   if (q) filters.q = q
   if (status === 'active' || status === 'inactive') filters.status = status
-  const { state, reload } = useResource((signal) => listPromotions(filters, signal), [key])
+  const { state, reload } = useResource((signal) => listPromotions(filters, signal), [key, kind])
   const [problem, setProblem] = useState<string | null>(null)
   const [changed, setChanged] = useState<Record<string, Promotion>>({})
   const [selected, setSelected] = useState<string[]>([])
@@ -155,8 +157,8 @@ export function PromotionsPage({ kind = 'promotion' }: { kind?: Kind }) {
         onClear={() => setParams(new URLSearchParams())}
       />
 
-      {problem && <Alert kind="error">{problem}</Alert>}
-      {notice && <Alert kind="success">{notice}</Alert>}
+      <ErrorDialog message={problem} onClose={() => setProblem(null)} />
+      <NoticeDialog message={notice} onClose={() => setNotice(null)} />
       {state.status === 'loading' && (
         <div className="panel skeleton" role="status">
           <span className="visually-hidden">Loading {words.many}</span>
@@ -209,12 +211,16 @@ export function PromotionsPage({ kind = 'promotion' }: { kind?: Kind }) {
                     </label>
                   </th>
                   <th scope="col">{kind === 'voucher' ? 'Voucher' : 'Promotion'}</th>
+                  {kind === 'voucher' && <th scope="col">Code</th>}
                   <th scope="col" className="num">
                     Discount
                   </th>
-                  <th scope="col">Period</th>
+                  <th scope="col">{kind === 'voucher' ? 'Valid' : 'Period'}</th>
+                  <th scope="col" className="num">
+                    {kind === 'voucher' ? 'Used' : 'Quota'}
+                  </th>
                   <th scope="col">Status</th>
-                  <th scope="col">Banner</th>
+                  {kind === 'promotion' && <th scope="col">Banner</th>}
                   <th scope="col">Active</th>
                 </tr>
               </thead>
@@ -231,24 +237,32 @@ export function PromotionsPage({ kind = 'promotion' }: { kind?: Kind }) {
                       </td>
                       <th scope="row" className="cell-name">
                         <Link to={`${words.base}/${promotion.id}`}>{promotion.name}</Link>
-                        <span className="sub">{promotion.code ? <span className="mono">{promotion.code}</span> : promotion.flash_sale ? 'Flash sale' : 'Automatic'}</span>
+                        <span className="sub">
+                          {kind === 'voucher' ? appliesTo(promotion) : promotion.flash_sale ? 'Flash sale' : 'Regular promotion'}
+                          {promotion.combinable ? (kind === 'voucher' ? ', with a promotion' : ', with a voucher') : ''}
+                        </span>
                       </th>
+                      {kind === 'voucher' && (
+                        <td className="nowrap">
+                          <span className="mono">{promotion.code}</span>
+                        </td>
+                      )}
                       <td className="num">
                         {discountLabel(promotion)}
-                        <span className="sub">{promotion.category ? `${promotion.category} cars` : promotion.car_id ? 'One car' : 'All cars'}</span>
+                        {kind === 'promotion' && <span className="sub">{appliesTo(promotion)}</span>}
                       </td>
                       <td className="nowrap">
                         {formatDate(promotion.starts_at.slice(0, 10))}
                         <span className="sub">{promotion.ends_at ? `until ${formatDate(promotion.ends_at.slice(0, 10))}` : 'No end date'}</span>
                       </td>
+                      <td className="num nowrap">
+                        {promotion.max_redemptions ? `${promotion.redeemed} of ${promotion.max_redemptions}` : promotion.redeemed}
+                        <span className="sub">{promotion.max_redemptions ? 'used' : 'used, no limit'}</span>
+                      </td>
                       <td className="nowrap">
                         <PhaseLabel phase={phase} />
-                        <span className="sub">
-                          {promotion.redeemed}
-                          {promotion.max_redemptions ? ` of ${promotion.max_redemptions}` : ''} used
-                        </span>
                       </td>
-                      <td className="nowrap">{promotion.banner ? (promotion.banner.status === 'active' ? 'On' : 'Off') : <span className="muted">None</span>}</td>
+                      {kind === 'promotion' && <td className="nowrap">{promotion.banner ? (promotion.banner.status === 'active' ? 'On' : 'Off') : <span className="muted">None</span>}</td>}
                       <td className="nowrap">
                         <PromotionSwitch promotion={promotion} onChange={(next) => setChanged({ ...changed, [next.id]: next })} onError={setProblem} />
                       </td>

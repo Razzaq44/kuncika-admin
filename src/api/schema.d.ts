@@ -200,7 +200,7 @@ export interface paths {
         };
         /**
          * Price a rental before booking
-         * @description Returns the days, the subtotal, the discount and the total for a car, dates and rental type, with the promotion that would apply. One promotion applies per booking: the one with the largest discount among the automatic promotions and a valid `voucher_code`; `voucher_applied` says whether the code was the one used. An invalid code answers 400 with the reason under `details.voucher_code`. The quote is not a reservation; the booking is priced again when it is created.
+         * @description Returns the days, the subtotal, the discount and the total for a car, dates and rental type, with the promotion that would apply. Usually one discount applies: the largest among the automatic promotions and a valid `voucher_code`. When the best automatic promotion and the voucher are both marked as combinable, they apply together, the voucher on what is left after the promotion; then `promotion` is the automatic promotion, `voucher` is the voucher, and the two discount amounts add up to `discount_amount`. `voucher_applied` says whether the code was used (alone or together). An invalid code answers 400 with the reason under `details.voucher_code`. The quote is not a reservation; the booking is priced again when it is created.
          */
         get: {
             parameters: {
@@ -2558,6 +2558,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/promotions/cars": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Active cars to choose from for a promotion or voucher
+         * @description Up to 30 active cars by name, matched on brand, model or plate. It needs no car permission, only one of the two that manage promotions and vouchers.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Case-insensitive match on brand, model or plate. */
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Cars */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PromotionCarListResponse"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/promotions/delete": {
         parameters: {
             query?: never;
@@ -3775,8 +3820,20 @@ export interface components {
             /** Format: int64 */
             total_amount: number;
             promotion: components["schemas"]["Promotion"] | null;
-            /** @description True when the code in the request is the promotion that applies; false when no code was sent or when an automatic promotion gives a larger discount. */
+            /** @description The voucher applied together with the promotion; null when the voucher applies alone (it is then `promotion`) or none was used. */
+            voucher: components["schemas"]["Promotion"] | null;
+            /** @description True when the code in the request was used, alone or together with a promotion; false when no code was sent or when an automatic promotion gives a larger discount. */
             voucher_applied: boolean;
+            /**
+             * Format: int64
+             * @description The part of the discount that comes from `promotion`.
+             */
+            promotion_discount_amount: number;
+            /**
+             * Format: int64
+             * @description The part that comes from `voucher`; 0 when there is none.
+             */
+            voucher_discount_amount: number;
         };
         QuoteResponse: {
             data: components["schemas"]["Quote"];
@@ -3838,10 +3895,17 @@ export interface components {
             ends_at: string | null;
             max_redemptions: number | null;
             min_days: number | null;
-            /** Format: uuid */
-            car_id: string | null;
-            /** @enum {string|null} */
-            category: "city" | "sedan" | "suv" | "mpv" | "luxury" | null;
+            /**
+             * @description Which cars it applies to: every car, or the selected ones, which are the cars of the listed types together with the listed cars.
+             * @enum {string}
+             */
+            scope: "all" | "selected";
+            /** @description Set when the scope is selected. */
+            categories: ("city" | "sedan" | "suv" | "mpv" | "luxury")[];
+            /** @description Set when the scope is selected. A promotion whose types and cars are all gone matches nothing. */
+            cars: components["schemas"]["PromotionCar"][];
+            /** @description True when it may be used together with the other kind: a promotion with a voucher, a voucher with a promotion. Both must say yes. */
+            combinable: boolean;
             status: components["schemas"]["ActiveStatus"];
             /** @description A promotion for a limited time and quota; never a voucher. */
             flash_sale: boolean;
@@ -3852,6 +3916,16 @@ export interface components {
             banner: components["schemas"]["AdminPromotionBanner"] | null;
             /** Format: date-time */
             created_at: string;
+        };
+        PromotionCar: {
+            /** Format: uuid */
+            id: string;
+            /** @description Brand, model and year. */
+            name: string;
+            plate_number: string;
+        };
+        PromotionCarListResponse: {
+            data: components["schemas"]["PromotionCar"][];
         };
         AdminPromotionResponse: {
             data: components["schemas"]["AdminPromotion"];
@@ -4015,12 +4089,14 @@ export interface components {
             max_redemptions?: number | null;
             min_days?: number | null;
             /**
-             * Format: uuid
-             * @description One car; not together with a category.
+             * @description Default all. All takes no types and no cars; selected needs at least one type or one car, and may have both.
+             * @enum {string}
              */
-            car_id?: string | null;
-            /** @enum {string|null} */
-            category?: "city" | "sedan" | "suv" | "mpv" | "luxury" | null;
+            scope?: "all" | "selected";
+            /** @description Default false. See the same field of a promotion. */
+            combinable?: boolean;
+            categories?: ("city" | "sedan" | "suv" | "mpv" | "luxury")[];
+            car_ids?: string[];
             status?: components["schemas"]["ActiveStatus"];
             /** @description Default false. A flash sale needs an end time and a quota (max_redemptions) and cannot carry a code. */
             flash_sale?: boolean;
@@ -4098,6 +4174,13 @@ export interface components {
              */
             total_amount: number;
             promotion: components["schemas"]["BookingPromotion"] | null;
+            /** @description The voucher used together with `promotion`; null when there is none. */
+            voucher: components["schemas"]["BookingPromotion"] | null;
+            /**
+             * Format: int64
+             * @description The part of `discount_amount` that comes from `voucher`.
+             */
+            voucher_discount_amount: number;
             /** Format: date-time */
             hold_expires_at: string | null;
             /** Format: date-time */

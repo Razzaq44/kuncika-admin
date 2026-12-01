@@ -45,14 +45,14 @@ export function App() {
               <Route path="cars/:id" element={<CarPage />} />
             </Route>
             <Route element={<RequirePermission permission="promotion.manage" />}>
-              <Route path="promotions" element={<PromotionsPage kind="promotion" />} />
-              <Route path="promotions/new" element={<PromotionPage kind="promotion" />} />
-              <Route path="promotions/:id" element={<PromotionPage kind="promotion" />} />
+              <Route path="promotions" element={<PromotionsPage key="promotion" kind="promotion" />} />
+              <Route path="promotions/new" element={<PromotionPage key="promotion" kind="promotion" />} />
+              <Route path="promotions/:id" element={<PromotionPage key="promotion" kind="promotion" />} />
             </Route>
             <Route element={<RequirePermission permission="voucher.manage" />}>
-              <Route path="vouchers" element={<PromotionsPage kind="voucher" />} />
-              <Route path="vouchers/new" element={<PromotionPage kind="voucher" />} />
-              <Route path="vouchers/:id" element={<PromotionPage kind="voucher" />} />
+              <Route path="vouchers" element={<PromotionsPage key="voucher" kind="voucher" />} />
+              <Route path="vouchers/new" element={<PromotionPage key="voucher" kind="voucher" />} />
+              <Route path="vouchers/:id" element={<PromotionPage key="voucher" kind="voucher" />} />
             </Route>
             <Route element={<RequirePermission permission="settings.manage" />}>
               <Route path="settings" element={<SettingsPage />} />

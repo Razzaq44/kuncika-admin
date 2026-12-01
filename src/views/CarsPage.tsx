@@ -5,6 +5,8 @@ import { deleteCars, listCars, type CarFilters } from '../api/queries'
 import { useAuth } from '../auth/AuthContext'
 import { ActiveFilters } from '../components/ActiveFilters'
 import { Alert } from '../components/Alert'
+import { NoticeDialog } from '../components/NoticeDialog'
+import { ErrorDialog } from '../components/ErrorDialog'
 import { Button } from '../components/Button'
 import { Dialog } from '../components/Dialog'
 import { SelectField } from '../components/Fields'
@@ -164,8 +166,8 @@ export function CarsPage() {
         onClear={() => setParams(new URLSearchParams())}
       />
 
-      {problem && <Alert kind="error">{problem}</Alert>}
-      {notice && <Alert kind="success">{notice}</Alert>}
+      <ErrorDialog message={problem} onClose={() => setProblem(null)} />
+      <NoticeDialog message={notice} onClose={() => setNotice(null)} />
       {state.status === 'loading' && (
         <div className="panel skeleton" role="status">
           <span className="visually-hidden">Loading cars</span>

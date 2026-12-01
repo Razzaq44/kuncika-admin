@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { getBooking, type AdminBookingDetail } from '../api/queries'
 import { useAuth } from '../auth/AuthContext'
 import { Alert } from '../components/Alert'
+import { NoticeDialog } from '../components/NoticeDialog'
 import { CancelDialog, CompleteDialog, paidAmount, PickupDialog, RefundDialog, ReturnDialog } from '../components/BookingActions'
 import { ReviewLabel, StatusLabel } from '../components/StatusLabel'
 import { formatDate, formatDateTime, formatDays, formatNumber, formatRupiah } from '../lib/format'
@@ -63,7 +64,7 @@ function Detail({ booking, refresh }: { booking: AdminBookingDetail; refresh: ()
           {booking.needs_review && <ReviewLabel />}
         </div>
       </div>
-      {notice && <Alert kind="success">{notice}</Alert>}
+      <NoticeDialog message={notice} onClose={() => setNotice(null)} />
 
       <section className="panel stack" aria-labelledby="next">
         <h2 id="next">Next step</h2>

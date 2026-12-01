@@ -2,6 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { ApiError, asApiError } from '../api/errors'
 import { getSettings, updateSettings, type Setting } from '../api/queries'
 import { Alert } from '../components/Alert'
+import { NoticeDialog } from '../components/NoticeDialog'
+import { ErrorDialog } from '../components/ErrorDialog'
 import { Button } from '../components/Button'
 import { TextField } from '../components/TextField'
 import { formatNumber } from '../lib/format'
@@ -110,8 +112,8 @@ export function SettingsPage() {
     <div className="stack">
       <h1>Settings</h1>
       <p className="muted">Business rules that differ between partners. A setting that is never changed keeps its default.</p>
-      {notice && <Alert kind="success">{notice}</Alert>}
-      {problem && <Alert kind="error">{problem}</Alert>}
+      <NoticeDialog message={notice} onClose={() => setNotice(null)} />
+      <ErrorDialog message={problem} onClose={() => setProblem(null)} />
       <form className="stack" onSubmit={submit} noValidate>
         {groups.map((group) => (
           <section key={group} className="panel settings-group" aria-labelledby={`group-${group}`}>
