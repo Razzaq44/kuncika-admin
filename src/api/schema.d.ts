@@ -2380,6 +2380,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/business": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The business profile the storefront shows
+         * @description Public. The business name, address, phone and contact email the partner entered under General in the back office
+         *     (the settings `general.partner_name`, `general.address`, `general.phone` and `general.email`). A field the partner
+         *     left empty is null; the storefront then falls back to the product name.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The profile */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BusinessResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/theme": {
         parameters: {
             query?: never;
@@ -4087,6 +4128,10 @@ export interface components {
             /** Format: date-time */
             ends_at: string | null;
             min_days: number | null;
+            /** @description True for a promotion with a limited time and quota; the storefront labels it. */
+            flash_sale: boolean;
+            /** @description How many more bookings can use it before its quota runs out; null without a quota. */
+            left: number | null;
         };
         Quote: {
             days: number;
@@ -4912,6 +4957,15 @@ export interface components {
             values: {
                 [key: string]: number | string;
             };
+        };
+        BusinessProfile: {
+            name: string | null;
+            address: string | null;
+            phone: string | null;
+            email: string | null;
+        };
+        BusinessResponse: {
+            data: components["schemas"]["BusinessProfile"];
         };
         CommissionRate: {
             /** @example qris */

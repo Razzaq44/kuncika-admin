@@ -225,3 +225,7 @@ Below 900px the top bar (menu button, product name, theme switch) is sticky, so 
 ## Dark cards
 
 In the dark theme a card is `#203538` on the `#081215` page, a dark teal (1.47:1, text on it 10.8:1, secondary text 6.4:1, field borders 3.3:1), a panel `#2e4a4f`, hairlines `#34494d`, and `--shadow-card` adds an 8% white top edge, because a dark shadow does not show on a near-black page (D-05). The same values are in the storefront tokens and in the generated dark theme (a card is the background mixed 11% toward white).
+
+## Brand color in the dark theme
+
+The dark brand fill is `#4a90d9` with `#08121f` text on it (5.6:1), not the light theme's `#002e59`, which was 1.06:1 against a card and so vanished on selected days, the current step and the hero band. The new fill is 3.9:1 against a card and 5.7:1 against the page; `brand-text` stays `#8ec2fc` for links and chips.
