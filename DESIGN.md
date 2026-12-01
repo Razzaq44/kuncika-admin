@@ -217,3 +217,11 @@ A driver needs a name, WhatsApp number, 16-digit KTP number, license number, cla
 ## Top bar
 
 Below 900px the top bar (menu button, product name, theme switch) is sticky, so the navigation is one tap away at any scroll depth; the drawer and its scrim stay above it, and `scroll-padding-top` keeps anchored and focused fields clear of it. From 900px the sidebar is the navigation and the top bar is hidden.
+
+## Commission statements
+
+`/commission` (permission `commission.read`, in the sidebar) opens with what is not billed yet (a preview up to today and an Issue statement button for `commission.bill`), the commission of this month as three tiles, and the statements with their state: Waiting for payment, Overdue, Paid or Void. `/commission/:id` shows the amounts (commission owed or a credit, the MDR, what the partner keeps) and the ledger lines, and lets a `commission.bill` holder mark it paid with a reference or void it, with a question that says the lines go back to unbilled. Issuing asks for the day to bill up to (not today or later), shows the preview, and names the amount on the button. The money rows reuse the `facts` list of the booking page.
+
+## Dark cards
+
+In the dark theme a card is `#203538` on the `#081215` page, a dark teal (1.47:1, text on it 10.8:1, secondary text 6.4:1, field borders 3.3:1), a panel `#2e4a4f`, hairlines `#34494d`, and `--shadow-card` adds an 8% white top edge, because a dark shadow does not show on a near-black page (D-05). The same values are in the storefront tokens and in the generated dark theme (a card is the background mixed 11% toward white).

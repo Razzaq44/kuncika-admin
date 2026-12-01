@@ -220,7 +220,7 @@ describe('the appearance page, light and dark apart', () => {
     await screen.findByLabelText('Text')
     expect(fields().background).toHaveValue('#f0f6ff')
     await userEvent.click(screen.getByRole('button', { name: 'Dark' }))
-    expect(fields().background).toHaveValue('#091018')
+    expect(fields().background).toHaveValue('#081215')
     expect(fields().primary).toHaveValue('#3a9bfd')
     await userEvent.clear(fields().background)
     await userEvent.type(fields().background, '#101820')

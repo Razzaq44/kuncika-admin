@@ -590,6 +590,11 @@
   color: var(--muted);
 }
 
+.status-danger {
+  background: var(--danger-tint);
+  color: var(--danger);
+}
+
 .status-cell {
   display: flex;
   flex-wrap: wrap;

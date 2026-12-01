@@ -95,7 +95,7 @@ const hueOf = (hex: string, fallback: string) => (toOklch(hex).c > 0.01 ? toOklc
 
 export type Modes = { light: Base; dark: Base }
 
-export const defaultDark: Base = { text: '#e6ecf3', background: '#091018', primary: '#3a9bfd', secondary: '#122438', accent: '#fea92f' }
+export const defaultDark: Base = { text: '#e6ecf3', background: '#081215', primary: '#3a9bfd', secondary: '#2e4a4f', accent: '#fea92f' }
 
 export const defaultModes: Modes = { light: defaultBase, dark: defaultDark }
 
@@ -136,7 +136,7 @@ function deriveLight(base: Base): Tokens {
 }
 
 function deriveDark(base: Base): Tokens {
-  const surface = mix(base.background, '#ffffff', 0.06)
+  const surface = mix(base.background, '#ffffff', 0.11)
   const text = fit(base.text, base.background, 7)
   const brand = onColor(separated(base.primary, [base.background, surface], 3))
   const cta = onColor(base.accent)

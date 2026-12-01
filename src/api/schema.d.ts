@@ -5019,7 +5019,15 @@ export interface components {
              * @description What is owed; negative is a credit for the partner.
              */
             commission_amount: number;
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description Gateway fees (MDR) of the billed payments, borne by the partner
+             */
+            mdr_amount: number;
+            /**
+             * Format: int64
+             * @description base_amount minus mdr_amount minus commission_amount
+             */
             operator_amount: number;
             /** Format: int64 */
             accrued_commission: number;
@@ -5053,6 +5061,8 @@ export interface components {
             base_amount: number;
             /** Format: int64 */
             commission_amount: number;
+            /** Format: int64 */
+            mdr_amount: number;
             /** Format: int64 */
             operator_amount: number;
             /** Format: int64 */

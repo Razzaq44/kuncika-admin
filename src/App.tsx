@@ -21,6 +21,8 @@ import { PromotionPage } from './views/PromotionPage'
 import { PromotionsPage } from './views/PromotionsPage'
 import { CommissionPage } from './views/CommissionPage'
 import { ProfilePage } from './views/ProfilePage'
+import { StatementPage } from './views/StatementPage'
+import { StatementsPage } from './views/StatementsPage'
 import { SettingsPage } from './views/SettingsPage'
 import { SettingsIndex, SettingsLayout } from './views/SettingsLayout'
 import { TodayPage } from './views/TodayPage'
@@ -54,6 +56,10 @@ export function App() {
               <Route path="drivers" element={<DriversPage />} />
               <Route path="drivers/new" element={<DriverPage />} />
               <Route path="drivers/:id" element={<DriverPage />} />
+            </Route>
+            <Route element={<RequirePermission permission="commission.read" />}>
+              <Route path="commission" element={<StatementsPage />} />
+              <Route path="commission/:id" element={<StatementPage />} />
             </Route>
             <Route element={<RequirePermission permission="promotion.manage" />}>
               <Route path="promotions" element={<PromotionsPage key="promotion" kind="promotion" />} />

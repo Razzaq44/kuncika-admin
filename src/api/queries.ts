@@ -195,3 +195,23 @@ export const uploadDriverDocument = (id: string, kind: DriverDocumentKind, file:
 export const getDriverDocument = (id: string, kind: DriverDocumentKind, signal?: AbortSignal) =>
   unwrap(api.GET('/admin/drivers/{id}/documents/{kind}', { params: { path: { id, kind } }, parseAs: 'blob', signal }))
 
+export type Statement = Schemas['Statement']
+
+export type StatementStatus = 'issued' | 'paid' | 'void'
+
+export const getCommissionSummary = (from: string, to: string, signal?: AbortSignal) => unwrap(api.GET('/commission/summary', { params: { query: { from, to } }, signal }))
+
+export const getStatementPreview = (periodEnd: string, signal?: AbortSignal) => unwrap(api.GET('/commission/statements/preview', { params: { query: { period_end: periodEnd } }, signal }))
+
+export const listStatements = (query: { status?: StatementStatus; page?: number; per_page?: number }, signal?: AbortSignal) => unwrap(api.GET('/commission/statements', { params: { query }, signal }))
+
+export const getStatement = (id: string, signal?: AbortSignal) => unwrap(api.GET('/commission/statements/{id}', { params: { path: { id } }, signal }))
+
+export const listStatementEntries = (id: string, page: number, signal?: AbortSignal) => unwrap(api.GET('/commission/statements/{id}/entries', { params: { path: { id }, query: { page } }, signal }))
+
+export const issueStatement = (periodEnd: string) => unwrap(api.POST('/commission/statements', { body: { period_end: periodEnd } }))
+
+export const markStatementPaid = (id: string, reference: string) => unwrap(api.POST('/commission/statements/{id}/paid', { params: { path: { id } }, body: { reference: reference || null } }))
+
+export const voidStatement = (id: string, reason: string) => unwrap(api.POST('/commission/statements/{id}/void', { params: { path: { id } }, body: { reason: reason || null } }))
+

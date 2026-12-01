@@ -202,7 +202,10 @@ export function PromotionsPage({ kind = 'promotion' }: { kind?: Kind }) {
                   </th>
                   <th scope="col">{kind === 'voucher' ? 'Valid' : 'Period'}</th>
                   <th scope="col" className="num">
-                    {kind === 'voucher' ? 'Used' : 'Quota'}
+                    Used
+                  </th>
+                  <th scope="col" className="num">
+                    Quota
                   </th>
                   {kind === 'promotion' && <th scope="col">Banner</th>}
                   <th scope="col">Active</th>
@@ -243,10 +246,8 @@ export function PromotionsPage({ kind = 'promotion' }: { kind?: Kind }) {
                         {formatDate(promotion.starts_at.slice(0, 10))}
                         <span className="sub">{promotion.ends_at ? `until ${formatDate(promotion.ends_at.slice(0, 10))}` : 'No end date'}</span>
                       </td>
-                      <td className="num nowrap">
-                        {promotion.max_redemptions ? `${promotion.redeemed} of ${promotion.max_redemptions}` : promotion.redeemed}
-                        <span className="sub">{promotion.max_redemptions ? 'used' : 'used, no limit'}</span>
-                      </td>
+                      <td className="num nowrap">{promotion.redeemed}</td>
+                      <td className="num nowrap">{promotion.max_redemptions ?? 'No limit'}</td>
                       {kind === 'promotion' && <td className="nowrap">{promotion.banner ? (promotion.banner.status === 'active' ? 'On' : 'Off') : <span className="muted">None</span>}</td>}
                       <td className="nowrap">
                         <PromotionSwitch promotion={promotion} onChange={(next) => setChanged({ ...changed, [next.id]: next })} onError={setProblem} />

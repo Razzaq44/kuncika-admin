@@ -14,6 +14,7 @@ const icons = {
   tag: 'M3 12V4h8l10 10-8 8L3 12zM7.5 8.5h.01',
   car: 'M5 16H3v-4l2-5h14l2 5v4h-2M5 16h14M7 16v2M17 16v2M3 12h18M7.5 13.5h.01M16.5 13.5h.01',
   user: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  receipt: 'M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 8h6M9 12h6',
   ticket: 'M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 0 0-6V6H3v3zM13 6v12',
 }
 
@@ -114,6 +115,11 @@ export function Shell() {
           {can('voucher.manage') && (
             <Item to="/vouchers" icon="ticket">
               Vouchers
+            </Item>
+          )}
+          {can('commission.read') && (
+            <Item to="/commission" icon="receipt">
+              Commission
             </Item>
           )}
         </nav>
