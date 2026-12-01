@@ -16,6 +16,7 @@ const promo = (overrides: Record<string, unknown> = {}) => ({
   car_id: null,
   category: null,
   status: 'active',
+  flash_sale: false,
   redeemed: 0,
   live: true,
   banner: null,
@@ -278,18 +279,18 @@ describe('creating a promotion', () => {
         },
         'GET /admin/promotions/p9': json(200, { data: promo({ id: 'p9', name: 'Weekend', code: 'WEEKEND', discount_value: 20 }) }),
       },
-      permissions,
+      ['voucher.manage'],
     )
-    renderApp('/promotions/new')
+    renderApp('/vouchers/new')
     await userEvent.type(await screen.findByLabelText('Name'), 'Weekend')
-    await userEvent.type(screen.getByLabelText('Voucher code (optional)'), 'WEEKEND')
+    await userEvent.type(screen.getByLabelText('Voucher code'), 'WEEKEND')
     await userEvent.type(screen.getByLabelText('Discount (%)'), '20')
     await userEvent.type(screen.getByLabelText('Minimum days (optional)'), '2')
     await userEvent.selectOptions(screen.getByLabelText('Applies to'), 'suv')
-    await userEvent.click(screen.getByRole('button', { name: 'Create promotion' }))
-    expect(await screen.findByText('Promotion created. You can add a banner for it below.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Create voucher' }))
+    expect(await screen.findByText('Voucher created. You can add a banner for it below.')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Weekend' })).toBeInTheDocument()
-    expect(body).toEqual({ name: 'Weekend', code: 'WEEKEND', discount_type: 'percent', discount_value: 20, min_days: 2, category: 'suv', status: 'active' })
+    expect(body).toEqual({ name: 'Weekend', code: 'WEEKEND', discount_type: 'percent', discount_value: 20, min_days: 2, category: 'suv', status: 'active', flash_sale: false })
   })
 
   it('checks the form before calling the API', async () => {
@@ -314,14 +315,14 @@ describe('creating a promotion', () => {
   })
 
   it('shows the API reason, such as a code that is taken, and keeps the form', async () => {
-    asStaff({ 'POST /admin/promotions': json(409, { error: { code: 'code_taken', message: 'Another promotion already uses this code' } }) }, permissions)
-    renderApp('/promotions/new')
+    asStaff({ 'POST /admin/promotions': json(409, { error: { code: 'code_taken', message: 'Another promotion already uses this code' } }) }, ['voucher.manage'])
+    renderApp('/vouchers/new')
     await userEvent.type(await screen.findByLabelText('Name'), 'Dup')
-    await userEvent.type(screen.getByLabelText('Voucher code (optional)'), 'TAKEN')
+    await userEvent.type(screen.getByLabelText('Voucher code'), 'TAKEN')
     await userEvent.type(screen.getByLabelText('Discount (%)'), '10')
-    await userEvent.click(screen.getByRole('button', { name: 'Create promotion' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Create voucher' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Another promotion already uses this code')
-    expect(screen.getByLabelText('Voucher code (optional)')).toHaveValue('TAKEN')
+    expect(screen.getByLabelText('Voucher code')).toHaveValue('TAKEN')
   })
 })
 
@@ -519,5 +520,99 @@ describe('the banner image', () => {
     expect(await screen.findByText('Image removed.')).toBeInTheDocument()
     expect(calls.some((call) => call.method === 'DELETE' && call.path === '/admin/promotions/p1/banner/image')).toBe(true)
     expect(screen.queryByAltText('The current banner image')).not.toBeInTheDocument()
+  })
+})
+
+describe('vouchers and flash sales', () => {
+  it('keeps vouchers and promotions apart: two links, two lists, each asking for its own kind', async () => {
+    const seen: string[] = []
+    asStaff({ 'GET /admin/promotions': (request) => (seen.push(new URL(request.url).search), list([promo({ code: 'WELCOME10', name: 'Welcome' })])) }, ['promotion.manage', 'voucher.manage'])
+    renderApp('/vouchers')
+    expect(await screen.findByText('WELCOME10')).toBeInTheDocument()
+    expect(seen[seen.length - 1]).toContain('kind=voucher')
+    expect(screen.getByRole('link', { name: 'Promotions' })).toHaveAttribute('href', '/promotions')
+    expect(screen.getByRole('link', { name: 'Vouchers' })).toHaveAttribute('href', '/vouchers')
+    expect(screen.getByRole('link', { name: 'New voucher' })).toHaveAttribute('href', '/vouchers/new')
+    expect(screen.getByRole('link', { name: 'Welcome' })).toHaveAttribute('href', '/vouchers/p1')
+  })
+
+  it('shows each link only to the role that holds its permission', async () => {
+    asStaff({ 'GET /admin/promotions': list([]) }, ['voucher.manage'])
+    renderApp('/vouchers')
+    await screen.findByText('There are no vouchers yet.')
+    expect(screen.queryByRole('link', { name: 'Promotions' })).not.toBeInTheDocument()
+    cleanup()
+    asStaff({}, ['voucher.manage'])
+    renderApp('/promotions')
+    expect(await screen.findByRole('heading', { name: 'No access' })).toBeInTheDocument()
+  })
+
+  it('has no code field on a promotion and sends none', async () => {
+    let body: Record<string, unknown> | undefined
+    asStaff(
+      {
+        'POST /admin/promotions': async (request: Request) => {
+          body = await request.json()
+          return json(201, { data: promo({ id: 'p8', name: 'Weekend' }) })
+        },
+        'GET /admin/promotions/p8': json(200, { data: promo({ id: 'p8', name: 'Weekend' }) }),
+      },
+      permissions,
+    )
+    renderApp('/promotions/new')
+    await userEvent.type(await screen.findByLabelText('Name'), 'Weekend')
+    expect(screen.queryByLabelText(/Voucher code/)).not.toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Discount (%)'), '10')
+    await userEvent.click(screen.getByRole('button', { name: 'Create promotion' }))
+    expect(await screen.findByText('Promotion created. You can add a banner for it below.')).toBeInTheDocument()
+    expect(body).not.toHaveProperty('code')
+    expect(body).toMatchObject({ flash_sale: false })
+  })
+
+  it('asks for the code on a voucher', async () => {
+    const calls = asStaff({}, ['voucher.manage'])
+    renderApp('/vouchers/new')
+    await userEvent.type(await screen.findByLabelText('Name'), 'No code')
+    await userEvent.type(screen.getByLabelText('Discount (%)'), '10')
+    await userEvent.click(screen.getByRole('button', { name: 'Create voucher' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Enter the voucher code.')
+    expect(calls.some((call) => call.method === 'POST' && call.path.startsWith('/admin'))).toBe(false)
+  })
+
+  it('makes the end time and the quota required once the promotion is a flash sale', async () => {
+    let body: Record<string, unknown> | undefined
+    asStaff(
+      {
+        'POST /admin/promotions': async (request: Request) => {
+          body = await request.json()
+          return json(201, { data: promo({ id: 'p7', name: 'Flash', flash_sale: true }) })
+        },
+        'GET /admin/promotions/p7': json(200, { data: promo({ id: 'p7', name: 'Flash', flash_sale: true }) }),
+      },
+      permissions,
+    )
+    renderApp('/promotions/new')
+    await userEvent.type(await screen.findByLabelText('Name'), 'Flash')
+    await userEvent.type(screen.getByLabelText('Discount (%)'), '15')
+    expect(screen.getByLabelText('Ends (optional)')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('switch', { name: 'Flash sale' }))
+    expect(screen.getByLabelText('Ends')).toBeInTheDocument()
+    expect(screen.getByLabelText('Quota (bookings)')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Create promotion' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('A flash sale needs an end time.')
+    await userEvent.type(screen.getByLabelText('Ends'), '2099-12-02T12:00')
+    await userEvent.click(screen.getByRole('button', { name: 'Create promotion' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('A flash sale needs a quota.')
+    await userEvent.type(screen.getByLabelText('Quota (bookings)'), '30')
+    await userEvent.click(screen.getByRole('button', { name: 'Create promotion' }))
+    expect(await screen.findByText('Promotion created. You can add a banner for it below.')).toBeInTheDocument()
+    expect(body).toMatchObject({ flash_sale: true, max_redemptions: 30 })
+    expect(typeof body?.ends_at).toBe('string')
+  })
+
+  it('shows a flash sale as such in the list', async () => {
+    asStaff({ 'GET /admin/promotions': list([promo({ name: 'Midnight', flash_sale: true, ends_at: '2099-12-02T12:00:00Z', max_redemptions: 30 })]) }, permissions)
+    renderApp('/promotions')
+    expect(await screen.findByText('Flash sale')).toBeInTheDocument()
   })
 })

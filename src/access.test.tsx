@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { asStaff, json, renderApp } from './test/helpers'
 
@@ -204,5 +204,118 @@ describe('the appearance page', () => {
     expect(await screen.findByText('Back to the built-in colors.')).toBeInTheDocument()
     expect(calls.some((call) => call.method === 'DELETE')).toBe(true)
     expect(screen.getByLabelText('Primary')).toHaveValue('#025ba6')
+  })
+})
+
+describe('the appearance page, light and dark apart', () => {
+  const emptyTheme = () => json(200, { data: null })
+  const fields = () => ({ text: screen.getByLabelText('Text'), background: screen.getByLabelText('Background'), primary: screen.getByLabelText('Primary'), accent: screen.getByLabelText('Accent') })
+
+  it('keeps five colors for each theme and edits the one that is showing', async () => {
+    asStaff({ 'GET /admin/theme': emptyTheme() }, owner)
+    renderApp('/appearance')
+    await screen.findByLabelText('Text')
+    expect(fields().background).toHaveValue('#f0f6ff')
+    await userEvent.click(screen.getByRole('button', { name: 'Dark' }))
+    expect(fields().background).toHaveValue('#091018')
+    expect(fields().primary).toHaveValue('#3a9bfd')
+    await userEvent.clear(fields().background)
+    await userEvent.type(fields().background, '#101820')
+    await userEvent.click(screen.getByRole('button', { name: 'Light' }))
+    expect(fields().background).toHaveValue('#f0f6ff')
+    const preview = screen.getByRole('img', { name: /preview of the storefront/ })
+    expect(preview.style.getPropertyValue('--bg')).toBe('#f0f6ff')
+    await userEvent.click(screen.getByRole('button', { name: 'Dark' }))
+    expect(preview.style.getPropertyValue('--bg')).toBe('#101820')
+  })
+
+  it('works every color out from one primary and a color harmony, for both themes', async () => {
+    asStaff({ 'GET /admin/theme': emptyTheme() }, owner)
+    renderApp('/appearance')
+    await screen.findByLabelText('Text')
+    const seed = screen.getByLabelText('Primary color')
+    await userEvent.clear(seed)
+    await userEvent.type(seed, '#1d6b3a')
+    expect(screen.getByText(/Neighbours on the color wheel/)).toBeInTheDocument()
+    await userEvent.selectOptions(screen.getByLabelText('Color harmony'), 'complementary')
+    expect(screen.getByText(/The opposite hue as the accent/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Apply to both' }))
+    const light = { primary: (fields().primary as HTMLInputElement).value, accent: (fields().accent as HTMLInputElement).value, background: (fields().background as HTMLInputElement).value }
+    expect(light.primary).toBe('#1d6b3a')
+    expect(light.accent).not.toBe('#fea92f')
+    await userEvent.click(screen.getByRole('button', { name: 'Dark' }))
+    expect((fields().background as HTMLInputElement).value).not.toBe(light.background)
+    expect((fields().primary as HTMLInputElement).value).not.toBe('#1d6b3a')
+    expect(screen.getByRole('button', { name: 'Save colors' })).toBeEnabled()
+  })
+
+  it('sends both sets of colors, and loads them back as saved', async () => {
+    let body: { base: Record<string, string>; base_dark: Record<string, string> } | undefined
+    asStaff(
+      {
+        'GET /admin/theme': emptyTheme(),
+        'PUT /admin/theme': async (request: Request) => {
+          body = await request.json()
+          return json(200, { data: { base: body!.base, base_dark: body!.base_dark, tokens: (body as unknown as { tokens: unknown }).tokens, updated_at: '2026-12-01T10:00:00Z' } })
+        },
+      },
+      owner,
+    )
+    renderApp('/appearance')
+    await screen.findByLabelText('Text')
+    await userEvent.click(screen.getByRole('button', { name: 'Dark' }))
+    await userEvent.clear(fields().accent)
+    await userEvent.type(fields().accent, '#5bc0a8')
+    await userEvent.click(screen.getByRole('button', { name: 'Save colors' }))
+    expect(await screen.findByText(/Saved\. The storefront and this back office/)).toBeInTheDocument()
+    expect(body?.base.accent).toBe('#fea92f')
+    expect(body?.base_dark.accent).toBe('#5bc0a8')
+  })
+
+  it('shows the dark colors that were saved, and works a dark set out for a theme saved before', async () => {
+    const stored = { base: { text: '#111111', background: '#ffffff', primary: '#1d6b3a', secondary: '#e8f3ec', accent: '#f2c230' }, tokens: { light: {}, dark: {} }, updated_at: '2026-11-30T10:00:00Z' }
+    asStaff({ 'GET /admin/theme': json(200, { data: { ...stored, base_dark: { text: '#eeeeee', background: '#0a0f0c', primary: '#5dbb86', secondary: '#16241c', accent: '#f2c230' } } }) }, owner)
+    renderApp('/appearance')
+    await waitFor(() => expect(screen.getByLabelText('Primary')).toHaveValue('#1d6b3a'))
+    await userEvent.click(screen.getByRole('button', { name: 'Dark' }))
+    expect(screen.getByLabelText('Background')).toHaveValue('#0a0f0c')
+    cleanup()
+    asStaff({ 'GET /admin/theme': json(200, { data: { ...stored, base_dark: null } }) }, owner)
+    renderApp('/appearance')
+    await waitFor(() => expect(screen.getByLabelText('Primary')).toHaveValue('#1d6b3a'))
+    await userEvent.click(screen.getByRole('button', { name: 'Dark' }))
+    expect((screen.getByLabelText('Background') as HTMLInputElement).value).toMatch(/^#0|^#1/)
+  })
+
+  it('measures the brand color against the page as well as its text', async () => {
+    asStaff({ 'GET /admin/theme': emptyTheme() }, owner)
+    renderApp('/appearance')
+    await screen.findByLabelText('Text')
+    await userEvent.click(screen.getByRole('button', { name: 'Dark' }))
+    const list = within(screen.getByRole('list', { name: 'Contrast of each pair' }))
+    expect(list.getByText('The brand color against the page')).toBeInTheDocument()
+    expect(list.getByText('The brand color against a card')).toBeInTheDocument()
+  })
+
+  it('applies a harmony to the light theme only, or to the dark theme only', async () => {
+    asStaff({ 'GET /admin/theme': emptyTheme() }, owner)
+    renderApp('/appearance')
+    await screen.findByLabelText('Text')
+    const seed = screen.getByLabelText('Primary color')
+    await userEvent.clear(seed)
+    await userEvent.type(seed, '#1d6b3a')
+    await userEvent.click(screen.getByRole('button', { name: 'Apply to light' }))
+    expect(fields().primary).toHaveValue('#1d6b3a')
+    await userEvent.click(screen.getByRole('button', { name: 'Dark' }))
+    expect(fields().primary).toHaveValue('#3a9bfd')
+    await userEvent.click(screen.getByRole('button', { name: 'Apply to dark' }))
+    expect(fields().primary).not.toHaveValue('#3a9bfd')
+    await userEvent.click(screen.getByRole('button', { name: 'Light' }))
+    expect(fields().primary).toHaveValue('#1d6b3a')
+    const lightBackground = (fields().background as HTMLInputElement).value
+    await userEvent.clear(seed)
+    await userEvent.type(seed, '#c2410c')
+    await userEvent.click(screen.getByRole('button', { name: 'Apply to dark' }))
+    expect((fields().background as HTMLInputElement).value).toBe(lightBackground)
   })
 })

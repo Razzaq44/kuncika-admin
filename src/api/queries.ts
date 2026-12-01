@@ -36,7 +36,7 @@ export const getSettings = (signal?: AbortSignal) => unwrap(api.GET('/settings',
 
 export const updateSettings = (values: Record<string, number | string>) => unwrap(api.PUT('/settings', { body: { values } }))
 
-export type PromotionFilters = { status?: 'active' | 'inactive'; q?: string; page?: number; per_page?: number }
+export type PromotionFilters = { kind?: 'promotion' | 'voucher'; status?: 'active' | 'inactive'; q?: string; page?: number; per_page?: number }
 
 export const listPromotions = (query: PromotionFilters, signal?: AbortSignal) => unwrap(api.GET('/admin/promotions', { params: { query }, signal }))
 

@@ -108,23 +108,14 @@ describe('the booking list', () => {
     expect(await screen.findByRole('link', { name: 'RC-20261130-ABCDEF' })).toBeInTheDocument()
   })
 
-  it('folds the filters behind a button on a narrow screen', async () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => undefined, removeEventListener: () => undefined }))
-    asStaff({ 'GET /admin/bookings': list([listItem()]) })
-    renderApp('/bookings')
-    await screen.findByRole('link', { name: 'RC-20261130-ABCDEF' })
-    expect(screen.queryByLabelText('Search')).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Filters' }))
-    expect(screen.getByLabelText('Search by code, name or email')).toBeInTheDocument()
-  })
-
-  it('opens the folded filters when a filter is active and counts them', async () => {
+  it('shows the filters at once on a narrow screen, with no button to open them', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => undefined, removeEventListener: () => undefined }))
     asStaff({ 'GET /admin/bookings': list([listItem()]) })
     renderApp('/bookings?status=held&q=budi')
     await screen.findByRole('link', { name: 'RC-20261130-ABCDEF' })
-    expect(screen.getByRole('button', { name: 'Filters (2)' })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.queryByRole('button', { name: /^Filters/ })).not.toBeInTheDocument()
     expect(screen.getByLabelText('Search by code, name or email')).toHaveValue('budi')
+    expect(screen.getByLabelText('Status')).toHaveValue('held')
   })
 
   it('keeps the area closed for a role without booking access and hides its link', async () => {

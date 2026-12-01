@@ -11,7 +11,6 @@ import { TextField } from '../components/TextField'
 import { formatDate, formatDays, formatRupiah } from '../lib/format'
 import { bookingStatusLabels, bookingStatuses, paymentStatusLabels } from '../lib/status'
 import { useResource } from '../lib/useResource'
-import { useWide } from '../lib/useWide'
 import { usePage } from '../lib/usePage'
 
 const pageSizes = [20, 50, 100]
@@ -27,7 +26,6 @@ export function BookingsPage() {
   const perPage = pageSizes.includes(requested) ? requested : pageSizes[0]
   const [draft, setDraft] = useState<Draft>(applied)
   const [dateProblem, setDateProblem] = useState<string | null>(null)
-  const wide = useWide()
   const periodId = useId()
 
   const key = params.toString()
@@ -46,9 +44,7 @@ export function BookingsPage() {
     filters.to = applied.to
   }
   const { state, reload } = useResource((signal) => listBookings(filters, signal), [key])
-  const activeCount = [applied.q !== '', applied.status !== '', applied.review, applied.from !== '' && applied.to !== ''].filter(Boolean).length
-  const filtered = activeCount > 0
-  const [expanded, setExpanded] = useState(filtered)
+  const filtered = applied.q !== '' || applied.status !== '' || applied.review || (applied.from !== '' && applied.to !== '')
 
   const change = (name: string, value: string) => {
     const next = new URLSearchParams(params)
@@ -156,16 +152,7 @@ export function BookingsPage() {
   return (
     <div className="stack">
       <h1>Bookings</h1>
-      {wide ? (
-        filterForm
-      ) : (
-        <div className="stack">
-          <button type="button" className="btn" aria-expanded={expanded} aria-controls="filters" onClick={() => setExpanded(!expanded)}>
-            {activeCount > 0 ? `Filters (${activeCount})` : 'Filters'}
-          </button>
-          {expanded && filterForm}
-        </div>
-      )}
+      {filterForm}
 
       <ActiveFilters items={chips} onClear={() => setParams(new URLSearchParams())} />
 

@@ -1191,8 +1191,7 @@
   padding: var(--space-3);
   background: var(--surface);
   color: var(--text);
-  border: var(--line-width) solid var(--panel-line);
-  border-radius: var(--radius-box);
+  border-radius: 20px;
   box-shadow: var(--shadow);
 }
 
@@ -1203,7 +1202,7 @@
   --rdp-day-width: 44px;
   --rdp-day_button-height: 44px;
   --rdp-day_button-width: 44px;
-  --rdp-day_button-border-radius: var(--radius-control);
+  --rdp-day_button-border-radius: 12px;
   --rdp-nav_button-height: 44px;
   --rdp-nav_button-width: 44px;
   --rdp-range_middle-background-color: var(--panel);
@@ -1216,12 +1215,12 @@
   --rdp-disabled-opacity: 0.4;
   --rdp-outside-opacity: 0.5;
   font-family: inherit;
-  font-size: var(--text-body);
+  font-size: 1.0625rem;
 }
 
 .datepop .rdp-month_caption {
   font-weight: 600;
-  font-size: var(--text-lead);
+  font-size: 1.3281rem;
 }
 
 .datepop .rdp-weekday {
@@ -1236,7 +1235,7 @@
 .datepop-foot {
   margin: var(--space-2) 0 0;
   padding-top: var(--space-2);
-  border-top: var(--line-width) solid var(--panel-line);
+  border-top: 2px solid var(--panel);
   color: var(--muted);
 }
 

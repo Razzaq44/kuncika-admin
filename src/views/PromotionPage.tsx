@@ -5,6 +5,7 @@ import { createPromotion, getPromotion, removeBannerImage, removePromotionBanner
 import { Alert } from '../components/Alert'
 import { Button } from '../components/Button'
 import { PromotionSwitch } from '../components/PromotionSwitch'
+import { kindWords, type Kind } from './PromotionsPage'
 import { Switch } from '../components/Switch'
 import { SelectField, TextAreaField } from '../components/Fields'
 import { TextField } from '../components/TextField'
@@ -23,9 +24,10 @@ type Draft = {
   min_days: string
   category: string
   status: string
+  flash_sale: boolean
 }
 
-const blank: Draft = { name: '', code: '', discount_type: 'percent', discount_value: '', starts_at: '', ends_at: '', max_redemptions: '', min_days: '', category: '', status: 'active' }
+const blank: Draft = { name: '', code: '', discount_type: 'percent', discount_value: '', starts_at: '', ends_at: '', max_redemptions: '', min_days: '', category: '', status: 'active', flash_sale: false }
 
 const categories = ['city', 'sedan', 'suv', 'mpv', 'luxury']
 
@@ -43,6 +45,7 @@ function draftOf(promotion: Promotion): Draft {
     min_days: promotion.min_days ? String(promotion.min_days) : '',
     category: promotion.category ?? '',
     status: promotion.status,
+    flash_sale: promotion.flash_sale,
   }
 }
 
@@ -53,9 +56,14 @@ function optionalWhole(text: string, label: string): number | undefined {
   return Number(value)
 }
 
-function bodyOf(draft: Draft, carId: string | null) {
+function bodyOf(draft: Draft, carId: string | null, kind: Kind) {
   const name = draft.name.trim()
   if (name === '') throw invalid('Enter a name.')
+  const code = draft.code.trim()
+  if (kind === 'voucher' && code === '') throw invalid('Enter the voucher code.')
+  const flash = kind === 'promotion' && draft.flash_sale
+  if (flash && draft.ends_at === '') throw invalid('A flash sale needs an end time.')
+  if (flash && draft.max_redemptions.trim() === '') throw invalid('A flash sale needs a quota.')
   const value = draft.discount_value.trim()
   if (!/^\d+$/.test(value) || Number(value) < 1) throw invalid('The discount must be a whole number of at least 1.')
   if (draft.discount_type === 'percent' && Number(value) > 100) throw invalid('A percent discount cannot be above 100.')
@@ -64,7 +72,7 @@ function bodyOf(draft: Draft, carId: string | null) {
   if (starts && ends && new Date(ends) <= new Date(starts)) throw invalid('The end must be after the start.')
   return {
     name,
-    code: draft.code.trim() || undefined,
+    code: kind === 'voucher' ? code : undefined,
     discount_type: draft.discount_type as 'percent' | 'fixed',
     discount_value: Number(value),
     starts_at: starts ?? undefined,
@@ -74,24 +82,26 @@ function bodyOf(draft: Draft, carId: string | null) {
     car_id: carId ?? undefined,
     category: (draft.category || undefined) as 'city' | 'sedan' | 'suv' | 'mpv' | 'luxury' | undefined,
     status: draft.status as 'active' | 'inactive',
+    flash_sale: flash,
   }
 }
 
-export function PromotionPage() {
+export function PromotionPage({ kind = 'promotion' }: { kind?: Kind }) {
   const { id } = useParams()
-  return id === undefined ? <Editor promotion={null} /> : <Loader id={id} />
+  return id === undefined ? <Editor promotion={null} kind={kind} /> : <Loader id={id} kind={kind} />
 }
 
-function Loader({ id }: { id: string }) {
+function Loader({ id, kind }: { id: string; kind: Kind }) {
+  const words = kindWords[kind]
   const { state, reload } = useResource((signal) => getPromotion(id, signal), [id])
-  if (state.status === 'loading') return <p role="status">Loading the promotion</p>
+  if (state.status === 'loading') return <p role="status">Loading the {words.one}</p>
   if (state.status === 'error') {
     return (
       <div className="stack">
-        <Link className="back-link" to="/promotions">
-          Promotions
+        <Link className="back-link" to={words.base}>
+          {words.title}
         </Link>
-        <h1>{state.error.status === 404 ? 'Promotion not found' : 'The promotion could not be loaded'}</h1>
+        <h1>{state.error.status === 404 ? `${words.one.charAt(0).toUpperCase()}${words.one.slice(1)} not found` : `The ${words.one} could not be loaded`}</h1>
         <Alert kind="error">{state.error.message}</Alert>
         {state.error.status !== 404 && (
           <button type="button" className="btn" onClick={reload}>
@@ -101,11 +111,12 @@ function Loader({ id }: { id: string }) {
       </div>
     )
   }
-  return <Editor key={state.data.data.id} promotion={state.data.data} />
+  return <Editor key={state.data.data.id} promotion={state.data.data} kind={kind} />
 }
 
-function Editor({ promotion: initial }: { promotion: Promotion | null }) {
-  usePage(initial ? initial.name : 'New promotion')
+function Editor({ promotion: initial, kind }: { promotion: Promotion | null; kind: Kind }) {
+  const words = kindWords[kind]
+  usePage(initial ? initial.name : words.create)
   const navigate = useNavigate()
   const location = useLocation()
   const [promotion, setPromotion] = useState<Promotion | null>(initial)
@@ -122,7 +133,7 @@ function Editor({ promotion: initial }: { promotion: Promotion | null }) {
     setProblem(null)
     let body
     try {
-      body = bodyOf(draft, promotion?.car_id ?? null)
+      body = bodyOf(draft, promotion?.car_id ?? null, kind)
     } catch (error) {
       setProblem(asApiError(error).message)
       return
@@ -133,10 +144,10 @@ function Editor({ promotion: initial }: { promotion: Promotion | null }) {
         const result = await replacePromotion(promotion.id, body)
         setPromotion(result.data)
         setDraft(draftOf(result.data))
-        setNotice('Promotion saved.')
+        setNotice(`${words.one.charAt(0).toUpperCase()}${words.one.slice(1)} saved.`)
       } else {
         const result = await createPromotion(body)
-        navigate(`/promotions/${result.data.id}`, { replace: true, state: { notice: 'Promotion created. You can add a banner for it below.' } })
+        navigate(`${words.base}/${result.data.id}`, { replace: true, state: { notice: `${words.one.charAt(0).toUpperCase()}${words.one.slice(1)} created. You can add a banner for it below.` } })
       }
     } catch (error) {
       setProblem(asApiError(error).message)
@@ -147,11 +158,11 @@ function Editor({ promotion: initial }: { promotion: Promotion | null }) {
 
   return (
     <div className="stack">
-      <Link className="back-link" to="/promotions">
-        Promotions
+      <Link className="back-link" to={words.base}>
+        {words.title}
       </Link>
       <div className="page-head">
-        <h1>{promotion ? promotion.name : 'New promotion'}</h1>
+        <h1>{promotion ? promotion.name : words.create}</h1>
         {promotion && phase && (
           <div className="status-cell">
             <span className={`status status-${phase.tone}`}>{phase.label}</span>
@@ -163,10 +174,11 @@ function Editor({ promotion: initial }: { promotion: Promotion | null }) {
       {problem && <Alert kind="error">{problem}</Alert>}
 
       <form className="panel stack" onSubmit={save} noValidate>
-        <h2>Promotion</h2>
+        <h2>{kind === 'voucher' ? 'Voucher' : 'Promotion'}</h2>
+        {kind === 'promotion' && <Switch name="Flash sale" labels={['Flash sale', 'Regular promotion']} checked={draft.flash_sale} onChange={(next) => setDraft({ ...draft, flash_sale: next })} />}
         <div className="form-columns">
           <TextField label="Name" value={draft.name} maxLength={100} onChange={(event) => set('name', event.target.value)} />
-          <TextField label="Voucher code (optional)" hint="Empty applies it automatically." value={draft.code} onChange={(event) => set('code', event.target.value)} />
+          {kind === 'voucher' && <TextField label="Voucher code" value={draft.code} onChange={(event) => set('code', event.target.value)} />}
           <SelectField
             label="Discount type"
             value={draft.discount_type}
@@ -177,10 +189,10 @@ function Editor({ promotion: initial }: { promotion: Promotion | null }) {
             ]}
           />
           <TextField label={draft.discount_type === 'percent' ? 'Discount (%)' : 'Discount (Rp)'} inputMode="numeric" value={draft.discount_value} onChange={(event) => set('discount_value', event.target.value)} />
-          <TextField label="Starts (optional)" type="datetime-local" hint="Empty starts it now." value={draft.starts_at} onChange={(event) => set('starts_at', event.target.value)} />
-          <TextField label="Ends (optional)" type="datetime-local" hint="Empty never ends." value={draft.ends_at} onChange={(event) => set('ends_at', event.target.value)} />
-          <TextField label="Usage limit (optional)" inputMode="numeric" hint="How many bookings may use it." value={draft.max_redemptions} onChange={(event) => set('max_redemptions', event.target.value)} />
-          <TextField label="Minimum days (optional)" inputMode="numeric" hint="The shortest rental it applies to." value={draft.min_days} onChange={(event) => set('min_days', event.target.value)} />
+          <TextField label="Starts (optional)" type="datetime-local" value={draft.starts_at} onChange={(event) => set('starts_at', event.target.value)} />
+          <TextField label={draft.flash_sale ? 'Ends' : 'Ends (optional)'} type="datetime-local" value={draft.ends_at} onChange={(event) => set('ends_at', event.target.value)} />
+          <TextField label={draft.flash_sale ? 'Quota (bookings)' : 'Usage limit (optional)'} inputMode="numeric" value={draft.max_redemptions} onChange={(event) => set('max_redemptions', event.target.value)} />
+          <TextField label="Minimum days (optional)" inputMode="numeric" value={draft.min_days} onChange={(event) => set('min_days', event.target.value)} />
           <SelectField
             label="Applies to"
             value={draft.category}
@@ -189,18 +201,18 @@ function Editor({ promotion: initial }: { promotion: Promotion | null }) {
             options={[{ value: '', label: promotion?.car_id ? 'One specific car' : 'All cars' }, ...categories.map((value) => ({ value, label: `${value.charAt(0).toUpperCase()}${value.slice(1)} cars` }))]}
           />
         </div>
-        {!promotion && <Switch name="Switch on right away" checked={draft.status === 'active'} onChange={(next) => set('status', next ? 'active' : 'inactive')} />}
+        {!promotion && <Switch name="Switch on right away" labels={['Active right away', 'Inactive until switched on']} checked={draft.status === 'active'} onChange={(next) => set('status', next ? 'active' : 'inactive')} />}
         <div className="save-bar">
-          <Link className="btn btn-plain" to="/promotions">
+          <Link className="btn btn-plain" to={words.base}>
             Cancel
           </Link>
           <Button type="submit" className="btn btn-primary" busy={busy}>
-            {promotion ? 'Save promotion' : 'Create promotion'}
+            {promotion ? `Save ${words.one}` : `Create ${words.one}`}
           </Button>
         </div>
       </form>
 
-      {promotion ? <BannerPanel promotion={promotion} onChange={setPromotion} /> : <p className="muted">Save the promotion first; then you can add a storefront banner for it.</p>}
+      {promotion ? <BannerPanel promotion={promotion} onChange={setPromotion} /> : <p className="muted">Save the {words.one} first; then you can add a storefront banner for it.</p>}
     </div>
   )
 }

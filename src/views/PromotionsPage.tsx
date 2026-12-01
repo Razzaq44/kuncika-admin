@@ -18,8 +18,16 @@ import { usePage } from '../lib/usePage'
 
 const pageSizes = [20, 50, 100]
 
-export function PromotionsPage() {
-  usePage('Promotions')
+export type Kind = 'promotion' | 'voucher'
+
+export const kindWords = {
+  promotion: { title: 'Promotions', one: 'promotion', many: 'promotions', base: '/promotions', create: 'New promotion', search: 'Search by name' },
+  voucher: { title: 'Vouchers', one: 'voucher', many: 'vouchers', base: '/vouchers', create: 'New voucher', search: 'Search by name or code' },
+}
+
+export function PromotionsPage({ kind = 'promotion' }: { kind?: Kind }) {
+  const words = kindWords[kind]
+  usePage(words.title)
   const [params, setParams] = useSearchParams()
   const q = params.get('q') ?? ''
   const status = params.get('status') ?? ''
@@ -36,7 +44,7 @@ export function PromotionsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
 
-  const filters: PromotionFilters = { page, per_page: perPage }
+  const filters: PromotionFilters = { kind, page, per_page: perPage }
   if (q) filters.q = q
   if (status === 'active' || status === 'inactive') filters.status = status
   const { state, reload } = useResource((signal) => listPromotions(filters, signal), [key])
@@ -100,7 +108,7 @@ export function PromotionsPage() {
       const { data } = await deletePromotions(chosen.map((row) => row.id))
       const kept = chosen.filter((row) => data.skipped.includes(row.id))
       setNotice(
-        `${data.deleted.length} ${data.deleted.length === 1 ? 'promotion' : 'promotions'} deleted.` +
+        `${data.deleted.length} ${data.deleted.length === 1 ? words.one : words.many} deleted.` +
           (kept.length ? ` Kept because bookings used ${kept.length === 1 ? 'it' : 'them'}: ${kept.map((row) => row.name).join(', ')}. Switch ${kept.length === 1 ? 'it' : 'them'} off instead.` : ''),
       )
       setProblem(null)
@@ -118,13 +126,13 @@ export function PromotionsPage() {
   return (
     <div className="stack">
       <div className="page-head">
-        <h1>Promotions</h1>
-        <Link className="btn btn-primary" to="/promotions/new">
-          New promotion
+        <h1>{words.title}</h1>
+        <Link className="btn btn-primary" to={`${words.base}/new`}>
+          {words.create}
         </Link>
       </div>
-      <form className="filters" role="search" aria-label="Filter the promotions" onSubmit={apply} noValidate>
-        <TextField label="Search by name or code" type="search" value={draftQ} onChange={(event) => setDraftQ(event.target.value)} />
+      <form className="filters" role="search" aria-label={`Filter the ${words.many}`} onSubmit={apply} noValidate>
+        <TextField label={words.search} type="search" value={draftQ} onChange={(event) => setDraftQ(event.target.value)} />
         <SelectField
           label="Status"
           value={draftStatus}
@@ -151,7 +159,7 @@ export function PromotionsPage() {
       {notice && <Alert kind="success">{notice}</Alert>}
       {state.status === 'loading' && (
         <div className="panel skeleton" role="status">
-          <span className="visually-hidden">Loading promotions</span>
+          <span className="visually-hidden">Loading {words.many}</span>
           {Array.from({ length: 4 }, (_, index) => (
             <div key={index} className="skeleton-row" />
           ))}
@@ -167,7 +175,7 @@ export function PromotionsPage() {
       )}
       {state.status === 'ready' && state.data.data.length === 0 && (
         <div className="panel">
-          <p>{q || status ? 'No promotion matches these filters.' : 'There are no promotions yet.'}</p>
+          <p>{q || status ? `No ${words.one} matches these filters.` : `There are no ${words.many} yet.`}</p>
         </div>
       )}
       {state.status === 'ready' && state.data.data.length > 0 && (
@@ -185,22 +193,22 @@ export function PromotionsPage() {
               </div>
             ) : (
               <p className="muted" aria-live="polite">
-                {state.data.meta.total} {state.data.meta.total === 1 ? 'promotion' : 'promotions'}
+                {state.data.meta.total} {state.data.meta.total === 1 ? words.one : words.many}
               </p>
             )}
             <SelectField label="Per page" value={String(perPage)} onChange={(event) => changePerPage(event.target.value)} options={pageSizes.map((size) => ({ value: String(size), label: String(size) }))} />
           </div>
-          <div className="table-wrap" role="region" aria-label="Promotions" tabIndex={0}>
+          <div className="table-wrap" role="region" aria-label={words.title} tabIndex={0}>
             <table className="table">
-              <caption className="visually-hidden">Promotions, newest first</caption>
+              <caption className="visually-hidden">{words.title}, newest first</caption>
               <thead>
                 <tr>
                   <th scope="col" className="cell-check">
                     <label className="choice">
-                      <input ref={allBox} type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="Select all promotions on this page" />
+                      <input ref={allBox} type="checkbox" checked={allSelected} onChange={toggleAll} aria-label={`Select all ${words.many} on this page`} />
                     </label>
                   </th>
-                  <th scope="col">Promotion</th>
+                  <th scope="col">{kind === 'voucher' ? 'Voucher' : 'Promotion'}</th>
                   <th scope="col" className="num">
                     Discount
                   </th>
@@ -222,8 +230,8 @@ export function PromotionsPage() {
                         </label>
                       </td>
                       <th scope="row" className="cell-name">
-                        <Link to={`/promotions/${promotion.id}`}>{promotion.name}</Link>
-                        <span className="sub">{promotion.code ? <span className="mono">{promotion.code}</span> : 'Automatic'}</span>
+                        <Link to={`${words.base}/${promotion.id}`}>{promotion.name}</Link>
+                        <span className="sub">{promotion.code ? <span className="mono">{promotion.code}</span> : promotion.flash_sale ? 'Flash sale' : 'Automatic'}</span>
                       </th>
                       <td className="num">
                         {discountLabel(promotion)}
@@ -254,20 +262,20 @@ export function PromotionsPage() {
         </>
       )}
       {confirming && (
-        <Dialog title={`Delete ${chosen.length} ${chosen.length === 1 ? 'promotion' : 'promotions'}?`} onClose={() => setConfirming(false)}>
+        <Dialog title={`Delete ${chosen.length} ${chosen.length === 1 ? words.one : words.many}?`} onClose={() => setConfirming(false)}>
           <ul>
             {chosen.slice(0, 5).map((row) => (
               <li key={row.id}>{row.name}</li>
             ))}
             {chosen.length > 5 && <li>and {chosen.length - 5} more</li>}
           </ul>
-          <p>Their banners go with them. This cannot be undone. A promotion that bookings used is kept, and you can switch it off instead.</p>
+          <p>Their banners go with them. This cannot be undone. A {words.one} that bookings used is kept, and you can switch it off instead.</p>
           <div className="dialog-actions">
             <button type="button" className="btn btn-plain" onClick={() => setConfirming(false)}>
               Keep them
             </button>
             <Button type="button" className="btn btn-danger" busy={deleting} onClick={() => void confirmDelete()}>
-              Delete {chosen.length} {chosen.length === 1 ? 'promotion' : 'promotions'}
+              Delete {chosen.length} {chosen.length === 1 ? words.one : words.many}
             </Button>
           </div>
         </Dialog>

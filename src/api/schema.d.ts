@@ -2209,7 +2209,7 @@ export interface paths {
         };
         /**
          * Save the theme
-         * @description Replaces the saved theme. Every token of both themes must be a #RRGGBB color and the pairs that carry text must be readable (4.5 to 1 for text, 3 to 1 for a button edge or a field border), otherwise 400 with the failing pairs in `details.contrast`.
+         * @description Replaces the saved theme. Every token of both themes must be a #RRGGBB color and the pairs that carry text must be readable (4.5 to 1 for text, 3 to 1 for a button edge, a field border, and the brand color against the page and against a card), otherwise 400 with the failing pairs in `details.contrast`.
          */
         put: {
             parameters: {
@@ -2486,12 +2486,15 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * All promotions and vouchers, newest first
-         * @description Each item says whether it is `live` now and carries its banner, if it has one.
+         * Promotions and vouchers, newest first
+         * @description A voucher is a promotion with a code; a promotion without one applies automatically. The two are managed with two permissions: `promotion.manage` for promotions and `voucher.manage` for vouchers. Every operation here needs one of them, and what it may touch follows the permission: a list without `kind` returns what the caller may manage, one by id answers 403 for the other kind, a create is a voucher when it carries a code, and a replace may not change the kind.
+         *     Each item says whether it is `live` now, whether it is a flash sale, and carries its banner, if it has one.
          */
         get: {
             parameters: {
                 query?: {
+                    /** @description Only promotions (no code) or only vouchers (with a code); 403 when the caller may not manage that kind. */
+                    kind?: "promotion" | "voucher";
                     status?: components["schemas"]["ActiveStatus"];
                     /** @description Case-insensitive match on name or code. */
                     q?: string;
@@ -3840,6 +3843,8 @@ export interface components {
             /** @enum {string|null} */
             category: "city" | "sedan" | "suv" | "mpv" | "luxury" | null;
             status: components["schemas"]["ActiveStatus"];
+            /** @description A promotion for a limited time and quota; never a voucher. */
+            flash_sale: boolean;
             /** @description Bookings that currently hold or used this promotion. */
             redeemed: number;
             /** @description True when the promotion is active, started, not ended and not used up. */
@@ -3871,11 +3876,15 @@ export interface components {
             dark: components["schemas"]["ThemeColors"];
         };
         ThemeRequest: {
+            /** @description The five colors chosen for the light theme. */
             base: components["schemas"]["ThemeBase"];
+            /** @description The five colors chosen for the dark theme; left out when the dark theme was only worked out from the light one. */
+            base_dark?: components["schemas"]["ThemeBase"] | null;
             tokens: components["schemas"]["ThemeTokens"];
         };
         Theme: {
             base: components["schemas"]["ThemeBase"];
+            base_dark: components["schemas"]["ThemeBase"] | null;
             tokens: components["schemas"]["ThemeTokens"];
             /** Format: date-time */
             updated_at: string;
@@ -4013,6 +4022,8 @@ export interface components {
             /** @enum {string|null} */
             category?: "city" | "sedan" | "suv" | "mpv" | "luxury" | null;
             status?: components["schemas"]["ActiveStatus"];
+            /** @description Default false. A flash sale needs an end time and a quota (max_redemptions) and cannot carry a code. */
+            flash_sale?: boolean;
         };
         PromotionStatusRequest: {
             status: components["schemas"]["ActiveStatus"];
