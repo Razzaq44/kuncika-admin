@@ -1,4 +1,4 @@
-import { checkPairs, contrast, defaultBase, deriveTheme, fromOklch, isHex, toOklch, tokenNames, type Base } from './lib/palette'
+import { checkPairs, contrast, darkOf, defaultBase, defaultModes, deriveModes, deriveTheme, fromOklch, generate, isHex, schemes, toOklch, tokenNames, type Base } from './lib/palette'
 
 const bases: Record<string, Base> = {
   default: defaultBase,
@@ -53,5 +53,84 @@ describe('the palette engine', () => {
     expect(checkPairs(tokens).find((check) => check.label === 'Text on the background')?.level).toBe('good')
     const weak = { ...tokens, text: '#c0c8d0' }
     expect(checkPairs(weak).find((check) => check.label === 'Text on the background')?.level).toBe('fail')
+  })
+})
+
+describe('the brand color keeps apart from what it sits on', () => {
+  it('keeps the brand fill visible against the page and a card in both themes, whatever the primary', () => {
+    for (const primary of ['#025ba6', '#9fd4f5', '#14213d', '#1d6b3a', '#6b3fc4', '#ffd23f']) {
+      const derived = deriveTheme({ ...defaultBase, primary })
+      for (const mode of [derived.light, derived.dark]) {
+        expect(contrast(mode.brand, mode.bg), `${primary} on the page`).toBeGreaterThanOrEqual(2.95)
+        expect(contrast(mode.brand, mode.surface), `${primary} on a card`).toBeGreaterThanOrEqual(2.95)
+      }
+    }
+  })
+
+  it('lists the two separation checks, and fails a brand that melts into the page', () => {
+    const tokens = deriveTheme(defaultBase).dark
+    const labels = checkPairs(tokens).map((check) => check.label)
+    expect(labels).toContain('The brand color against the page')
+    expect(labels).toContain('The brand color against a card')
+    const melted = { ...tokens, brand: tokens.bg }
+    expect(checkPairs(melted).find((check) => check.label === 'The brand color against the page')?.level).toBe('fail')
+  })
+})
+
+describe('separate light and dark colors', () => {
+  it('uses the dark colors as they are chosen, not worked out from the light ones', () => {
+    const dark = { text: '#f2efe6', background: '#14110c', primary: '#e0a63a', secondary: '#2a2214', accent: '#5bc0a8' }
+    const derived = deriveModes({ light: defaultBase, dark })
+    expect(derived.dark.bg).toBe('#14110c')
+    expect(toOklch(derived.dark.panel).l).toBeLessThan(0.3)
+    expect(contrast(derived.dark.text, derived.dark.bg)).toBeGreaterThanOrEqual(7)
+  })
+
+  it('works a dark set out from a light one when only the light is known', () => {
+    const dark = darkOf(defaultBase)
+    expect(toOklch(dark.background).l).toBeLessThan(0.25)
+    expect(toOklch(dark.text).l).toBeGreaterThan(0.85)
+    expect(deriveTheme(defaultBase).dark.bg).toBe(deriveModes({ light: defaultBase, dark }).dark.bg)
+  })
+
+  it('ships built-in dark colors that pass every check', () => {
+    for (const mode of [deriveModes(defaultModes).light, deriveModes(defaultModes).dark]) {
+      for (const check of checkPairs(mode)) expect(check.ratio, check.label).toBeGreaterThanOrEqual(check.minimum - 0.05)
+    }
+  })
+})
+
+describe('color theory presets', () => {
+  const primaries = ['#025ba6', '#1d6b3a', '#6b3fc4', '#c2410c', '#0f766e']
+
+  it.each(schemes.map((scheme) => [scheme.id]))('builds a palette for %s that passes every check in both themes', (id) => {
+    for (const primary of primaries) {
+      const derived = deriveModes(generate(primary, id as never))
+      for (const mode of [derived.light, derived.dark]) {
+        for (const check of checkPairs(mode)) expect(check.ratio, `${id} ${primary} ${check.label}`).toBeGreaterThanOrEqual(check.minimum - 0.05)
+      }
+    }
+  })
+
+  it('keeps the chosen primary in the light theme and makes the dark primary light enough to see', () => {
+    const modes = generate('#1d6b3a', 'triadic')
+    expect(modes.light.primary).toBe('#1d6b3a')
+    expect(toOklch(modes.dark.primary).l).toBeGreaterThanOrEqual(0.7)
+  })
+
+  it('moves the accent around the wheel the way each scheme says', () => {
+    const hueOfAccent = (id: string) => toOklch(generate('#025ba6', id as never).light.accent).h
+    const base = toOklch('#025ba6').h
+    const turn = (id: string) => Math.round((((hueOfAccent(id) - base) % 360) + 360) % 360)
+    expect(Math.abs(turn('complementary') - 180)).toBeLessThanOrEqual(6)
+    expect(Math.abs(turn('triadic') - 120)).toBeLessThanOrEqual(6)
+    expect(Math.abs(turn('split') - 150)).toBeLessThanOrEqual(6)
+    expect(Math.abs(turn('analogous') - 30)).toBeLessThanOrEqual(6)
+    expect(turn('monochromatic')).toBeLessThanOrEqual(6)
+  })
+
+  it('gives different results for different schemes', () => {
+    const accents = new Set(schemes.map((scheme) => generate('#025ba6', scheme.id).light.accent))
+    expect(accents.size).toBeGreaterThanOrEqual(4)
   })
 })

@@ -93,12 +93,29 @@ function onColor(color: string): { fill: string; on: string } {
 
 const hueOf = (hex: string, fallback: string) => (toOklch(hex).c > 0.01 ? toOklch(hex).h : toOklch(fallback).h)
 
-export function deriveTheme(base: Base): Derived {
+export type Modes = { light: Base; dark: Base }
+
+export const defaultDark: Base = { text: '#e6ecf3', background: '#091018', primary: '#3a9bfd', secondary: '#122438', accent: '#fea92f' }
+
+export const defaultModes: Modes = { light: defaultBase, dark: defaultDark }
+
+function separated(fill: string, backgrounds: string[], minimum: number): string {
+  if (backgrounds.every((back) => contrast(fill, back) >= minimum)) return fill
+  const { l, c, h } = toOklch(fill)
+  const lighter = backgrounds.every((back) => luminance(back) < 0.3)
+  for (let step = 1; step <= 100; step++) {
+    const candidate = fromOklch(Math.min(1, Math.max(0, l + (lighter ? 1 : -1) * step * 0.01)), c, h)
+    if (backgrounds.every((back) => contrast(candidate, back) >= minimum)) return candidate
+  }
+  return lighter ? '#ffffff' : '#000000'
+}
+
+function deriveLight(base: Base): Tokens {
   const surface = mix(base.background, '#ffffff', 0.8)
-  const brand = onColor(base.primary)
+  const brand = onColor(separated(base.primary, [base.background, surface], 3))
   const cta = onColor(base.accent)
   const primary = toOklch(base.primary)
-  const light: Tokens = {
+  return {
     bg: base.background,
     surface,
     text: fit(base.text, base.background, 7),
@@ -116,38 +133,89 @@ export function deriveTheme(base: Base): Derived {
     ink: fromOklch(0.24, Math.min(0.06, primary.c), primary.h),
     'on-ink': fromOklch(0.97, 0.01, primary.h),
   }
-  const hB = hueOf(base.background, base.primary)
-  const hP = primary.h
-  const hS = hueOf(base.secondary, base.primary)
-  const accent = toOklch(base.accent)
-  const accentFill = accent.l < 0.72 ? fromOklch(0.8, accent.c, accent.h) : base.accent
-  const accentOn = onColor(accentFill)
-  const darkTokens: Tokens = {
-    bg: fromOklch(0.17, 0.02, hB),
-    surface: fromOklch(0.22, 0.025, hB),
-    text: fromOklch(0.94, 0.012, hB),
-    muted: fromOklch(0.78, 0.02, hB),
-    line: fromOklch(0.6, 0.03, hB),
-    rule: fromOklch(0.3, 0.025, hB),
-    panel: fromOklch(0.255, 0.045, hS),
-    'panel-line': fromOklch(0.37, 0.07, hS),
-    brand: fromOklch(0.3, 0.1, hP),
-    'on-brand': fromOklch(0.97, 0.02, hP),
-    'brand-text': fromOklch(0.8, 0.11, hP),
-    cta: accentOn.fill,
-    'on-cta': accentOn.on,
-    'cta-border': fromOklch(0.92, 0.07, accent.h),
-    ink: fromOklch(0.13, 0.03, hP),
-    'on-ink': fromOklch(0.95, 0.012, hP),
+}
+
+function deriveDark(base: Base): Tokens {
+  const surface = mix(base.background, '#ffffff', 0.06)
+  const text = fit(base.text, base.background, 7)
+  const brand = onColor(separated(base.primary, [base.background, surface], 3))
+  const cta = onColor(base.accent)
+  const ink = mix(base.background, '#000000', 0.5)
+  return {
+    bg: base.background,
+    surface,
+    text,
+    muted: fit(mix(text, base.background, 0.3), base.background, 4.5),
+    line: fit(mix(text, base.background, 0.5), surface, 3),
+    rule: mix(base.background, text, 0.12),
+    panel: base.secondary,
+    'panel-line': mix(base.secondary, text, 0.18),
+    brand: brand.fill,
+    'on-brand': brand.on,
+    'brand-text': fit(base.primary, surface, 4.5),
+    cta: cta.fill,
+    'on-cta': cta.on,
+    'cta-border': fit(mix(cta.fill, text, 0.45), surface, 3),
+    ink,
+    'on-ink': fit(text, ink, 4.5),
   }
-  darkTokens.text = fit(darkTokens.text, darkTokens.bg, 7)
-  darkTokens.muted = fit(darkTokens.muted, darkTokens.bg, 4.5)
-  darkTokens.line = fit(darkTokens.line, darkTokens.surface, 3)
-  darkTokens['brand-text'] = fit(darkTokens['brand-text'], darkTokens.surface, 4.5)
-  darkTokens['on-brand'] = fit(darkTokens['on-brand'], darkTokens.brand, 4.5)
-  darkTokens['cta-border'] = fit(darkTokens['cta-border'], darkTokens.surface, 3)
-  darkTokens['on-ink'] = fit(darkTokens['on-ink'], darkTokens.ink, 4.5)
-  return { light, dark: darkTokens }
+}
+
+export function deriveModes(modes: Modes): Derived {
+  return { light: deriveLight(modes.light), dark: deriveDark(modes.dark) }
+}
+
+export function darkOf(light: Base): Base {
+  const primary = toOklch(light.primary)
+  const hB = hueOf(light.background, light.primary)
+  const hS = hueOf(light.secondary, light.primary)
+  const accent = toOklch(light.accent)
+  return {
+    text: fromOklch(0.94, 0.012, hB),
+    background: fromOklch(0.17, 0.02, hB),
+    primary: fromOklch(Math.max(primary.l, 0.72), Math.min(primary.c, 0.14), primary.h),
+    secondary: fromOklch(0.255, 0.045, hS),
+    accent: accent.l < 0.72 ? fromOklch(0.8, accent.c, accent.h) : light.accent,
+  }
+}
+
+export function deriveTheme(base: Base): Derived {
+  return deriveModes({ light: base, dark: darkOf(base) })
+}
+
+export type SchemeId = 'monochromatic' | 'analogous' | 'complementary' | 'split' | 'triadic'
+
+export const schemes: { id: SchemeId; label: string; about: string; accent: number; secondary: number }[] = [
+  { id: 'monochromatic', label: 'Monochromatic', about: 'One hue in several lightnesses: calm and uniform.', accent: 0, secondary: 0 },
+  { id: 'analogous', label: 'Analogous', about: 'Neighbours on the color wheel: harmonious, a gentle accent.', accent: 30, secondary: -20 },
+  { id: 'complementary', label: 'Complementary', about: 'The opposite hue as the accent: the strongest contrast.', accent: 180, secondary: 0 },
+  { id: 'split', label: 'Split complementary', about: 'The two hues beside the opposite: lively but less harsh.', accent: 150, secondary: 0 },
+  { id: 'triadic', label: 'Triadic', about: 'Three hues spaced evenly: colorful and balanced.', accent: 120, secondary: 0 },
+]
+
+export function generate(primary: string, scheme: SchemeId): Modes {
+  const found = schemes.find((item) => item.id === scheme) ?? schemes[0]
+  const { c, h } = toOklch(primary)
+  const hue = c > 0.01 ? h : 250
+  const around = (offset: number) => (hue + offset + 360) % 360
+  const chroma = Math.min(0.18, Math.max(c, 0.1))
+  const dark = toOklch(primary).l < 0.72 ? fromOklch(0.72, Math.min(c, 0.15), hue) : primary
+  return {
+    light: {
+      text: fromOklch(0.24, 0.035, hue),
+      background: fromOklch(0.972, 0.012, hue),
+      primary,
+      secondary: fromOklch(0.94, 0.035, around(found.secondary)),
+      accent: fromOklch(0.8, chroma, around(found.accent)),
+    },
+    dark: {
+      text: fromOklch(0.94, 0.012, hue),
+      background: fromOklch(0.17, 0.02, hue),
+      primary: dark,
+      secondary: fromOklch(0.255, 0.045, around(found.secondary)),
+      accent: fromOklch(0.82, chroma, around(found.accent)),
+    },
+  }
 }
 
 export type PairCheck = { label: string; ratio: number; minimum: number; level: 'good' | 'ok' | 'fail' }
@@ -159,6 +227,8 @@ const pairs: { label: string; front: keyof Tokens; back: keyof Tokens; minimum: 
   { label: 'Text on a panel', front: 'text', back: 'panel', minimum: 4.5 },
   { label: 'Text on the brand color', front: 'on-brand', back: 'brand', minimum: 4.5 },
   { label: 'The brand color as text on a card', front: 'brand-text', back: 'surface', minimum: 4.5 },
+  { label: 'The brand color against the page', front: 'brand', back: 'bg', minimum: 3 },
+  { label: 'The brand color against a card', front: 'brand', back: 'surface', minimum: 3 },
   { label: 'Text on the action button', front: 'on-cta', back: 'cta', minimum: 4.5 },
   { label: 'Text on the dark band', front: 'on-ink', back: 'ink', minimum: 4.5 },
   { label: 'Edge of the action button on a card', front: 'cta-border', back: 'surface', minimum: 3 },
