@@ -113,13 +113,15 @@ export function Shell() {
         </nav>
         <div className="side-foot">
           <div className="side-account">
-            <span className="avatar" aria-hidden="true">
-              {initials(profile.full_name)}
-            </span>
-            <div className="side-who">
-              <span className="side-person">{profile.full_name}</span>
-              <span className="side-role">{roleLabels[profile.role] ?? profile.role}</span>
-            </div>
+            <NavLink to="/profile" className="side-profile" aria-label="Your profile">
+              <span className="avatar" aria-hidden="true">
+                {initials(profile.full_name)}
+              </span>
+              <span className="side-who">
+                <span className="side-person">{profile.full_name}</span>
+                <span className="side-role">{roleLabels[profile.role] ?? profile.role}</span>
+              </span>
+            </NavLink>
             {canSettings && (
               <NavLink to="/settings" className="btn btn-icon side-settings" aria-label="Settings" title="Settings">
                 <Icon name="gear" />

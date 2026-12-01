@@ -10,6 +10,7 @@ type AuthValue = {
   restoring: boolean
   login: (email: string, password: string) => Promise<queries.Profile>
   logout: () => Promise<void>
+  replaceProfile: (profile: queries.Profile) => void
 }
 
 const AuthContext = createContext<AuthValue | null>(null)
@@ -58,7 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(null)
   }, [])
 
-  const value = useMemo<AuthValue>(() => ({ profile, restoring, login, logout }), [profile, restoring, login, logout])
+  const value = useMemo<AuthValue>(() => ({ profile, restoring, login, logout, replaceProfile: setProfile }), [profile, restoring, login, logout])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 

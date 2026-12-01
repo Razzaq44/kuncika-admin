@@ -16,6 +16,10 @@ export const logout = (refreshToken: string) => unwrap(api.POST('/auth/logout', 
 
 export const getMe = () => unwrap(api.GET('/me'))
 
+export const updateMe = (body: Schemas['UpdateProfileRequest']) => unwrap(api.PATCH('/me', { body }))
+
+export const changePassword = (currentPassword: string, newPassword: string) => unwrap(api.POST('/me/password', { body: { current_password: currentPassword, new_password: newPassword } }))
+
 export type BookingFilters = { status?: BookingStatus; q?: string; review?: boolean; from?: string; to?: string; page?: number; per_page?: number }
 
 export const listBookings = (query: BookingFilters, signal?: AbortSignal) => unwrap(api.GET('/admin/bookings', { params: { query }, signal }))
@@ -144,3 +148,9 @@ export const deleteCar = (id: string) => unwrap(api.DELETE('/admin/cars/{id}', {
 export type PromotionCar = Schemas['PromotionCar']
 
 export const searchPromotionCars = (q: string, signal?: AbortSignal) => unwrap(api.GET('/admin/promotions/cars', { params: { query: q ? { q } : {} }, signal }))
+
+export type CommissionRate = Schemas['CommissionRate']
+
+export const getCommissionRates = (signal?: AbortSignal) => unwrap(api.GET('/commission/rates', { signal }))
+
+export const replaceCommissionRates = (rates: { payment_type: string; mdr_bps: number; commission_bps: number | null }[]) => unwrap(api.PUT('/commission/rates', { body: { rates } }))

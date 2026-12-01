@@ -3247,6 +3247,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/commission/rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * MDR and commission rate of each payment method
+         * @description One row per payment method the payment gateway can report (`bank_transfer`, `qris`, `gopay`, ...). `mdr_bps` is the
+         *     merchant discount rate the gateway charges on that method, in basis points (100 = 1%); the partner bears it.
+         *     `commission_bps` is the platform commission for that method, or `null` to follow the `commission.rate_bps` setting.
+         *     A payment of an unlisted method has no MDR and follows the setting.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The rate of every method */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CommissionRateListResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        /**
+         * Replace the MDR and commission rates
+         * @description Send the methods to change; every method not sent goes back to no MDR and the default commission. A method with
+         *     `mdr_bps` 0 and `commission_bps` null is stored as nothing. Applies to payments received afterwards: a ledger entry
+         *     keeps the rates it was recorded with.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReplaceCommissionRatesRequest"];
+                };
+            };
+            responses: {
+                /** @description The rate of every method after the change */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CommissionRateListResponse"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/commission/summary": {
         parameters: {
             query?: never;
@@ -3258,11 +3335,12 @@ export interface paths {
          * Platform commission for a period
          * @description The commission ledger records an `accrual` when a payment is received and a `reversal` when that payment is
          *     refunded (in proportion to the refund). The commission of a payment is
-         *     `floor(amount * commission.rate_bps / 10000) + commission.flat_fee`, never more than the payment itself, using the
-         *     settings in force when the payment arrived. The base is the amount paid, which is the rental total including the
+         *     `floor((amount - mdr) * rate / 10000) + commission.flat_fee`, never more than the amount after MDR, where `mdr` is the
+         *     gateway's merchant discount rate for that payment method (see `/commission/rates`) and `rate` is the method's commission
+         *     or else `commission.rate_bps`, using the settings in force when the payment arrived. The base is the amount paid, which is the rental total including the
          *     driver fee and excluding late fees. With both settings at their default of 0 nothing is recorded.
          *     Entries are counted by the WIB date they were recorded; `to` is exclusive and the range is limited to 366 days.
-         *     `commission_amount` is what is owed (accruals minus reversals) and `operator_amount` what the partner keeps.
+         *     `commission_amount` is what is owed (accruals minus reversals) and `operator_amount` what the partner keeps (the payment minus `mdr_amount` and minus the commission).
          */
         get: {
             parameters: {
@@ -4568,6 +4646,26 @@ export interface components {
                 [key: string]: number | string;
             };
         };
+        CommissionRate: {
+            /** @example qris */
+            payment_type: string;
+            /** @example QRIS */
+            label: string;
+            /** @description Merchant discount rate charged by the gateway, in basis points */
+            mdr_bps: number;
+            /** @description Platform commission in basis points; null follows the commission.rate_bps setting */
+            commission_bps: number | null;
+        };
+        CommissionRateListResponse: {
+            data: components["schemas"]["CommissionRate"][];
+        };
+        ReplaceCommissionRatesRequest: {
+            rates: {
+                payment_type: string;
+                mdr_bps: number;
+                commission_bps?: number | null;
+            }[];
+        };
         CommissionSummary: {
             from: components["schemas"]["Date"];
             to: components["schemas"]["Date"];
@@ -4583,7 +4681,12 @@ export interface components {
             commission_amount: number;
             /**
              * Format: int64
-             * @description base_amount minus commission_amount
+             * @description Gateway fees (MDR) of the accrued payments
+             */
+            mdr_amount: number;
+            /**
+             * Format: int64
+             * @description base_amount minus mdr_amount minus commission_amount
              */
             operator_amount: number;
             /** Format: int64 */
@@ -4607,9 +4710,17 @@ export interface components {
             base_amount: number;
             /** Format: int64 */
             commission_amount: number;
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description base_amount minus mdr_amount minus commission_amount
+             */
             operator_amount: number;
-            /** @description The commission.rate_bps setting when the payment arrived */
+            /**
+             * Format: int64
+             * @description The gateway fee (MDR) of the payment; 0 on a reversal
+             */
+            mdr_amount: number;
+            /** @description The commission rate applied (the method's rate or the commission.rate_bps setting) when the payment arrived */
             rate_bps: number;
             /**
              * Format: int64

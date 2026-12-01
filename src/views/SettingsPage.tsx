@@ -16,16 +16,16 @@ const groupTitles: Record<string, string> = {
   booking: 'Bookings',
   refund: 'Refunds',
   email: 'Email',
-  commission: 'Commission',
+  commission: 'Default commission',
 }
 
 const groupOf = (key: string) => key.split('.')[0]
 
 const groupRank = ['general', 'email', 'commission', 'booking', 'refund']
 
-const pageTitles = { general: 'General', booking: 'Booking', refund: 'Refunds' }
+const pageTitles = { general: 'General', booking: 'Booking', refund: 'Refunds', commission: 'Commission' }
 
-const inPage = (only: 'general' | 'booking' | 'refund', key: string) => (only === 'general' ? !['booking', 'refund'].includes(groupOf(key)) : groupOf(key) === only)
+const inPage = (only: keyof typeof pageTitles, key: string) => (only === 'general' ? !['booking', 'refund', 'commission'].includes(groupOf(key)) : groupOf(key) === only)
 
 const settingLabels: Record<string, string> = {
   'general.partner_name': 'Business name',
@@ -57,7 +57,7 @@ function hintOf(setting: Setting): string {
   return parts.join(' ')
 }
 
-export function SettingsPage({ only }: { only: 'general' | 'booking' | 'refund' }) {
+export function SettingsPage({ only }: { only: keyof typeof pageTitles }) {
   usePage(pageTitles[only])
   const { state, reload } = useResource((signal) => getSettings(signal), [])
   const [settings, setSettings] = useState<Setting[] | null>(null)

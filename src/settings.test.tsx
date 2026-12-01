@@ -131,14 +131,14 @@ describe('the settings page', () => {
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled()
   })
 
-  it('splits the settings over General, Booking and Refunds', async () => {
+  it('splits the settings over General, Booking, Refunds and Commission', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }))
     open({}, '/settings/general')
     expect(await screen.findByLabelText('Email footer')).toBeInTheDocument()
     expect(screen.getByText(/Up to 200 characters\./)).toBeInTheDocument()
     expect(screen.queryByLabelText('Longest rental (days)')).not.toBeInTheDocument()
     const menu = screen.getByRole('navigation', { name: 'Settings' })
-    expect(within(menu).getAllByRole('link').map((link) => link.textContent)).toEqual(['General', 'Booking', 'Refunds'])
+    expect(within(menu).getAllByRole('link').map((link) => link.textContent)).toEqual(['General', 'Booking', 'Refunds', 'Commission'])
     await userEvent.click(within(menu).getByRole('link', { name: 'Refunds' }))
     expect(await screen.findByLabelText('Full refund (%)')).toHaveValue('100')
   })
@@ -153,7 +153,7 @@ describe('the settings page', () => {
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }))
     open({}, '/settings')
     const menu = await screen.findByRole('list')
-    expect(within(menu).getAllByRole('link').map((link) => link.querySelector('strong')?.textContent)).toEqual(['General', 'Booking', 'Refunds'])
+    expect(within(menu).getAllByRole('link').map((link) => link.querySelector('strong')?.textContent)).toEqual(['General', 'Booking', 'Refunds', 'Commission'])
     await userEvent.click(within(menu).getByRole('link', { name: /Booking/ }))
     expect(await screen.findByRole('heading', { name: 'Booking' })).toBeInTheDocument()
     await userEvent.click(within(screen.getByRole('main')).getByRole('link', { name: 'Settings' }))

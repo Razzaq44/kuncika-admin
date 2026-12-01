@@ -17,6 +17,8 @@ import { NotFoundPage } from './views/NotFoundPage'
 import { PermissionsPage } from './views/PermissionsPage'
 import { PromotionPage } from './views/PromotionPage'
 import { PromotionsPage } from './views/PromotionsPage'
+import { CommissionPage } from './views/CommissionPage'
+import { ProfilePage } from './views/ProfilePage'
 import { SettingsPage } from './views/SettingsPage'
 import { SettingsIndex, SettingsLayout } from './views/SettingsLayout'
 import { TodayPage } from './views/TodayPage'
@@ -36,6 +38,7 @@ export function App() {
         <Route element={<RequireStaff />}>
           <Route element={<Shell />}>
             <Route index element={<TodayPage />} />
+            <Route path="profile" element={<ProfilePage />} />
             <Route element={<RequirePermission permission="booking.read" />}>
               <Route path="bookings" element={<BookingsPage />} />
               <Route path="bookings/:id" element={<BookingPage />} />
@@ -61,6 +64,7 @@ export function App() {
                 <Route path="general" element={<SettingsPage only="general" />} />
                 <Route path="booking" element={<SettingsPage only="booking" />} />
                 <Route path="refunds" element={<SettingsPage only="refund" />} />
+                <Route path="commission" element={<CommissionPage />} />
               </Route>
               <Route element={<RequirePermission permission="appearance.manage" />}>
                 <Route path="appearance" element={<AppearancePage />} />

@@ -197,3 +197,11 @@ One gear icon next to the signed-in account opens Settings. Settings has its own
 ## Row menus
 
 Every row of a table that can be changed ends in a ⋮ menu (Edit or View, Delete) built from the shared `RowMenu`; the checkbox bar stays for deleting several at once. The menu column sticks to the right edge so it is visible while a wide table scrolls on a phone. Delete from a row uses the same `ConfirmDelete` dialog and `useSelection` state as the bulk delete, so there is one deletion path (L-08).
+
+## Account area
+
+The account row at the foot of the sidebar is two parts split by a thin vertical line: the profile (avatar, name, role) opens `/profile`, and the gear opens Settings. The profile page changes name and phone (`PATCH /me`) and the password (`POST /me/password`, which signs every session out, so the page signs out after its confirmation). The email is shown but not editable: the API has no email change, which needs a re-verification flow.
+
+## Commission settings
+
+`/settings/commission` has the three default commission settings (rate, flat fee, statement due days) and below them a list of payment methods, each with an MDR % and a commission % (empty commission = the default above). Percentages are typed with at most two decimals and sent as basis points. Rows are a list of labelled fields, not a wide table, so the page never scrolls sideways on a phone.

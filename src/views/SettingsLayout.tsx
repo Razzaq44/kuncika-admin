@@ -4,9 +4,10 @@ import { useWide } from '../lib/useWide'
 import { usePage } from '../lib/usePage'
 
 export const settingsSections = [
-  { to: 'general', label: 'General', about: 'Business name, contact, email and commission', permission: 'settings.manage' },
+  { to: 'general', label: 'General', about: 'Business name, contact and email footer', permission: 'settings.manage' },
   { to: 'booking', label: 'Booking', about: 'Rental length, payment hold and booking code', permission: 'settings.manage' },
   { to: 'refunds', label: 'Refunds', about: 'Refund days and percentages', permission: 'settings.manage' },
+  { to: 'commission', label: 'Commission', about: 'Platform commission and the MDR of each payment method', permission: 'settings.manage' },
   { to: 'appearance', label: 'Appearance', about: 'Colors of the storefront and this back office', permission: 'appearance.manage' },
   { to: 'permissions', label: 'Permissions', about: 'What each role may do', permission: 'permission.manage' },
 ]
