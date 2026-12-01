@@ -1578,7 +1578,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/admin/drivers/{id}": {
+    "/admin/drivers/delete": {
         parameters: {
             query?: never;
             header?: never;
@@ -1587,8 +1587,107 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post?: never;
+        /**
+         * Delete drivers
+         * @description Deletes up to 100 drivers that no booking ever used, with their leave blocks and their stored documents. A driver
+         *     a booking used is kept and listed in `skipped`; switch them off instead.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CarDeleteRequest"];
+                };
+            };
+            responses: {
+                /** @description What was deleted and what was kept */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CarDeleteResponse"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/drivers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One driver */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The driver */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DriverResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /**
+         * Delete a driver
+         * @description Refused with `409 driver_used` when a booking used the driver; switch them off instead.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+            };
+        };
         options?: never;
         head?: never;
         /**
@@ -1627,6 +1726,110 @@ export interface paths {
                 413: components["responses"]["PayloadTooLarge"];
             };
         };
+        trace?: never;
+    };
+    "/admin/drivers/{id}/documents/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+                kind: "license" | "ktp";
+            };
+            cookie?: never;
+        };
+        /**
+         * The photo of a driver's license or KTP
+         * @description The photo is private: it has no public URL and is streamed through this endpoint with `Cache-Control: private, no-store`.
+         *     `404 document_missing` when none was uploaded, `503 storage_unavailable` when document storage is not configured.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                    kind: "license" | "ktp";
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The image */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/jpeg": string;
+                        "image/png": string;
+                        "image/webp": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        /**
+         * Upload or replace the photo of a driver's license or KTP
+         * @description `multipart/form-data` with the field `file`: a JPEG, PNG or WebP of at most 5 MB (the type is detected from the content).
+         *     It is stored in the private bucket (`SUPABASE_PRIVATE_BUCKET`), and the previous file is deleted.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                    kind: "license" | "ktp";
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The driver with the photo attached */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DriverResponse"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                413: components["responses"]["PayloadTooLarge"];
+                /** @description The file storage did not accept the upload */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Document storage is not configured */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/admin/drivers/{id}/blocks": {
@@ -4445,6 +4648,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             full_name: string;
+            /** @description The WhatsApp number of the driver */
             phone: string;
             license_number: string;
             status: components["schemas"]["ActiveStatus"];
@@ -4452,6 +4656,28 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             updated_at: string;
+            /** @description 16 digits, unique */
+            ktp_number: string | null;
+            email: string | null;
+            /** @description A second WhatsApp number */
+            phone2: string | null;
+            address: string | null;
+            /** Format: date */
+            birth_date: string | null;
+            /** @enum {string|null} */
+            license_class: "A" | "A Umum" | "B1" | "B1 Umum" | "B2" | "B2 Umum" | null;
+            /** Format: date */
+            license_expires_on: string | null;
+            emergency_name: string | null;
+            emergency_phone: string | null;
+            notes: string | null;
+            has_license_photo: boolean;
+            has_ktp_photo: boolean;
+            /**
+             * @description True when the KTP number, the license class and expiry, the license photo and the KTP photo are all present.
+             *     Only a complete, active driver is assigned to a booking.
+             */
+            complete: boolean;
         };
         DriverResponse: {
             data: components["schemas"]["Driver"];
@@ -4460,16 +4686,57 @@ export interface components {
             data: components["schemas"]["Driver"][];
             meta: components["schemas"]["Meta"];
         };
+        /**
+         * @description Only the name, the WhatsApp number and the license number are required to create a driver, so older clients keep
+         *     working; a driver stays out of assignment until the KTP number, the license class and expiry and both photos
+         *     (see `PUT /admin/drivers/{id}/documents/{kind}`) are there (`complete`). An empty string on an optional field is
+         *     stored as nothing.
+         */
         CreateDriverRequest: {
             full_name: string;
             phone: string;
             license_number: string;
+            /** @description 16 digits */
+            ktp_number?: string;
+            email?: string;
+            phone2?: string;
+            address?: string;
+            /** Format: date */
+            birth_date?: string;
+            /** @enum {string} */
+            license_class?: "A" | "A Umum" | "B1" | "B1 Umum" | "B2" | "B2 Umum";
+            /**
+             * Format: date
+             * @description Today or later
+             */
+            license_expires_on?: string;
+            emergency_name?: string;
+            emergency_phone?: string;
+            notes?: string;
         };
+        /** @description Send only the fields to change. An empty string clears an optional field; the KTP number, license class and license expiry cannot be cleared. */
         UpdateDriverRequest: {
             full_name?: string;
             phone?: string;
             license_number?: string;
             status?: components["schemas"]["ActiveStatus"];
+            /** @description 16 digits */
+            ktp_number?: string;
+            email?: string;
+            phone2?: string;
+            address?: string;
+            /** Format: date */
+            birth_date?: string;
+            /** @enum {string} */
+            license_class?: "A" | "A Umum" | "B1" | "B1 Umum" | "B2" | "B2 Umum";
+            /**
+             * Format: date
+             * @description Today or later
+             */
+            license_expires_on?: string;
+            emergency_name?: string;
+            emergency_phone?: string;
+            notes?: string;
         };
         CustomerBrief: {
             /** Format: uuid */

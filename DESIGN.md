@@ -205,3 +205,11 @@ The account row at the foot of the sidebar is two parts split by a thin vertical
 ## Commission settings
 
 `/settings/commission` has the three default commission settings (rate, flat fee, statement due days) and below them a list of payment methods, each with an MDR % and a commission % (empty commission = the default above). Percentages are typed with at most two decimals and sent as basis points. Rows are a list of labelled fields, not a wide table, so the page never scrolls sideways on a phone.
+
+## Drivers
+
+`/drivers` lists drivers (search by name or license, status filter, pager) with a ⋮ menu per row: Edit (View without `driver.write`) and Switch off or on. There is no delete: the API only switches a driver off, so bookings that used them stay valid. `/drivers/:id` holds the form (name, phone, license) and the Leave panel, which is the same `BlocksPanel` the car page uses for maintenance, given its own words and the driver endpoints.
+
+## Driver details and documents
+
+A driver needs a name, WhatsApp number, 16-digit KTP number, license number, class and expiry, and a photo of the license and of the KTP; the email, a second WhatsApp number, date of birth, address, emergency contact and notes are optional and marked "(optional)". On a new driver the two photos are chosen in the form and uploaded right after the driver is created; if an upload fails the driver stays and the note says which photo is missing. The photos are private: the page loads them through the API with the staff login and shows them as a blob, never from a URL. A driver without every required detail is flagged "Not assigned: details or photos missing" in the list and is not offered for bookings. Delete follows the car pattern (row menu, bulk bar and a "Delete driver" button on the page) and is refused for a driver a booking used.

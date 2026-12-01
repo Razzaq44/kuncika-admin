@@ -154,3 +154,44 @@ export type CommissionRate = Schemas['CommissionRate']
 export const getCommissionRates = (signal?: AbortSignal) => unwrap(api.GET('/commission/rates', { signal }))
 
 export const replaceCommissionRates = (rates: { payment_type: string; mdr_bps: number; commission_bps: number | null }[]) => unwrap(api.PUT('/commission/rates', { body: { rates } }))
+
+export type Driver = Schemas['Driver']
+
+export type DriverFilters = { status?: 'active' | 'inactive'; q?: string; page?: number; per_page?: number }
+
+export const listDrivers = (query: DriverFilters, signal?: AbortSignal) => unwrap(api.GET('/admin/drivers', { params: { query }, signal }))
+
+export const getDriver = (id: string, signal?: AbortSignal) => unwrap(api.GET('/admin/drivers/{id}', { params: { path: { id } }, signal }))
+
+export const createDriver = (body: Schemas['CreateDriverRequest']) => unwrap(api.POST('/admin/drivers', { body }))
+
+export const updateDriver = (id: string, body: Schemas['UpdateDriverRequest']) => unwrap(api.PATCH('/admin/drivers/{id}', { params: { path: { id } }, body }))
+
+export const listDriverBlocks = (id: string, signal?: AbortSignal) => unwrap(api.GET('/admin/drivers/{id}/blocks', { params: { path: { id } }, signal }))
+
+export const createDriverBlock = (id: string, body: { start_date: string; end_date: string; reason?: string }) => unwrap(api.POST('/admin/drivers/{id}/blocks', { params: { path: { id } }, body }))
+
+export const deleteDriverBlock = (id: string, blockId: string) => unwrap(api.DELETE('/admin/drivers/{id}/blocks/{block_id}', { params: { path: { id, block_id: blockId } } }))
+
+export const deleteDrivers = (ids: string[]) => unwrap(api.POST('/admin/drivers/delete', { body: { ids } }))
+
+export const deleteDriver = (id: string) => unwrap(api.DELETE('/admin/drivers/{id}', { params: { path: { id } } }))
+
+export type DriverDocumentKind = 'license' | 'ktp'
+
+export const uploadDriverDocument = (id: string, kind: DriverDocumentKind, file: File) =>
+  unwrap(
+    api.PUT('/admin/drivers/{id}/documents/{kind}', {
+      params: { path: { id, kind } },
+      body: { file: file as unknown as string },
+      bodySerializer: () => {
+        const form = new FormData()
+        form.append('file', file)
+        return form
+      },
+    }),
+  )
+
+export const getDriverDocument = (id: string, kind: DriverDocumentKind, signal?: AbortSignal) =>
+  unwrap(api.GET('/admin/drivers/{id}/documents/{kind}', { params: { path: { id, kind } }, parseAs: 'blob', signal }))
+

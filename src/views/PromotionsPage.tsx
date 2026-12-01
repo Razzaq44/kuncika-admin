@@ -204,7 +204,6 @@ export function PromotionsPage({ kind = 'promotion' }: { kind?: Kind }) {
                   <th scope="col" className="num">
                     {kind === 'voucher' ? 'Used' : 'Quota'}
                   </th>
-                  <th scope="col">Status</th>
                   {kind === 'promotion' && <th scope="col">Banner</th>}
                   <th scope="col">Active</th>
                   <th scope="col" className="cell-actions">
@@ -229,6 +228,7 @@ export function PromotionsPage({ kind = 'promotion' }: { kind?: Kind }) {
                           {kind === 'voucher' ? appliesTo(promotion) : promotion.flash_sale ? 'Flash sale' : 'Regular promotion'}
                           {promotion.combinable ? (kind === 'voucher' ? ', with a promotion' : ', with a voucher') : ''}
                         </span>
+                        {phase.label !== 'Live' && phase.label !== 'Inactive' && <PhaseLabel phase={phase} />}
                       </th>
                       {kind === 'voucher' && (
                         <td className="nowrap">
@@ -247,9 +247,6 @@ export function PromotionsPage({ kind = 'promotion' }: { kind?: Kind }) {
                         {promotion.max_redemptions ? `${promotion.redeemed} of ${promotion.max_redemptions}` : promotion.redeemed}
                         <span className="sub">{promotion.max_redemptions ? 'used' : 'used, no limit'}</span>
                       </td>
-                      <td className="nowrap">
-                        <PhaseLabel phase={phase} />
-                      </td>
                       {kind === 'promotion' && <td className="nowrap">{promotion.banner ? (promotion.banner.status === 'active' ? 'On' : 'Off') : <span className="muted">None</span>}</td>}
                       <td className="nowrap">
                         <PromotionSwitch promotion={promotion} onChange={(next) => setChanged({ ...changed, [next.id]: next })} onError={setProblem} />
@@ -258,8 +255,8 @@ export function PromotionsPage({ kind = 'promotion' }: { kind?: Kind }) {
                         <RowMenu
                           label={`Actions for ${promotion.name}`}
                           actions={[
-                            { label: 'Edit', to: `${words.base}/${promotion.id}` },
-                            { label: 'Delete', danger: true, onSelect: () => (setSelected([promotion.id]), setConfirming(true)) },
+                            { label: 'Edit', icon: 'edit', to: `${words.base}/${promotion.id}` },
+                            { label: 'Delete', icon: 'trash' as const, danger: true, onSelect: () => (setSelected([promotion.id]), setConfirming(true)) },
                           ]}
                         />
                       </td>

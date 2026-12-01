@@ -37,7 +37,8 @@ describe('the cars list', () => {
     expect(screen.getByText('B 1234 ABC')).toBeInTheDocument()
     expect(screen.getAllByText(/350\.000/)).toHaveLength(2)
     expect(screen.getByText('None')).toBeInTheDocument()
-    expect(within(screen.getByRole('region', { name: 'Cars' })).getByText('Inactive')).toBeInTheDocument()
+    expect(screen.getByRole('switch', { name: 'Honda Brio 2022 on or off' })).toHaveAttribute('aria-checked', 'false')
+    expect(screen.getByRole('switch', { name: 'Toyota Avanza 2022 on or off' })).toHaveAttribute('aria-checked', 'true')
     expect(screen.getByRole('link', { name: 'New car' })).toHaveAttribute('href', '/cars/new')
   })
 
@@ -317,6 +318,24 @@ describe('deleting cars', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Actions for Toyota Avanza 2022' }))
     expect(screen.getByRole('menuitem', { name: 'View' })).toBeInTheDocument()
     expect(screen.queryByRole('menuitem', { name: 'Delete' })).not.toBeInTheDocument()
+  })
+
+  it('switches a car on or off from its row without leaving the list', async () => {
+    let body: unknown
+    asStaff(
+      {
+        'GET /admin/cars': page([car()]),
+        'PATCH /admin/cars/c1': async (request: Request) => {
+          body = await request.json()
+          return json(200, { data: car({ status: 'inactive' }) })
+        },
+      },
+      manager,
+    )
+    renderApp('/cars')
+    await userEvent.click(await screen.findByRole('switch', { name: 'Toyota Avanza 2022 on or off' }))
+    await waitFor(() => expect(screen.getByRole('switch', { name: 'Toyota Avanza 2022 on or off' })).toHaveAttribute('aria-checked', 'false'))
+    expect(body).toEqual({ status: 'inactive' })
   })
 
   it('has no checkboxes for a role that may only look', async () => {

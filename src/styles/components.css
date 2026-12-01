@@ -2061,6 +2061,10 @@
   text-align: end;
 }
 
+.row-menu-button .icon {
+  stroke-width: 3;
+}
+
 .row-menu-button {
   background: transparent;
   border-color: transparent;
@@ -2081,6 +2085,7 @@
 .row-menu-item {
   display: flex;
   align-items: center;
+  gap: var(--space-3);
   min-height: var(--control-height);
   padding: 0 var(--space-4);
   border: 0;
@@ -2155,4 +2160,37 @@
   .rates-name {
     padding-top: var(--space-6);
   }
+}
+
+.doc-field {
+  align-content: start;
+}
+
+.doc-label {
+  font-weight: 600;
+}
+
+.doc-box {
+  display: grid;
+  place-items: center;
+  min-height: 160px;
+  padding: var(--space-3);
+  background: var(--neutral-tint);
+  border-radius: var(--radius-control);
+}
+
+.doc-box img {
+  max-width: 100%;
+  max-height: 240px;
+  border-radius: var(--radius-control);
+}
+
+.doc-pick {
+  justify-self: start;
+  cursor: pointer;
+}
+
+.doc-pick:focus-within {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 2px;
 }

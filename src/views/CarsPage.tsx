@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { asApiError } from '../api/errors'
-import { deleteCars, listCars, type CarFilters } from '../api/queries'
+import { deleteCars, listCars, updateCar, type Car, type CarFilters } from '../api/queries'
 import { useAuth } from '../auth/AuthContext'
 import { ActiveFilters } from '../components/ActiveFilters'
 import { Alert } from '../components/Alert'
@@ -11,6 +11,7 @@ import { ConfirmDelete } from '../components/ConfirmDelete'
 import { SelectField } from '../components/Fields'
 import { Pager } from '../components/Pager'
 import { RowMenu } from '../components/RowMenu'
+import { RowSwitch } from '../components/RowSwitch'
 import { SelectionBar } from '../components/SelectionBar'
 import { TextField } from '../components/TextField'
 import { categoryLabels, optionsOf } from '../lib/car'
@@ -39,6 +40,7 @@ export function CarsPage() {
     setDraftStatus(params.get('status') ?? '')
     setDraftCategory(params.get('category') ?? '')
     setSelected([])
+    setChanged({})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
 
@@ -49,6 +51,7 @@ export function CarsPage() {
   const { state, reload } = useResource((signal) => listCars(filters, signal), [key])
   const canWrite = Boolean(profile?.permissions.includes('car.write'))
   const [confirming, setConfirming] = useState(false)
+  const [changed, setChanged] = useState<Record<string, Car>>({})
   const [deleting, setDeleting] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const location = useLocation()
@@ -106,6 +109,15 @@ export function CarsPage() {
     } finally {
       setDeleting(false)
       setConfirming(false)
+    }
+  }
+  const switchCar = async (car: Car, next: boolean) => {
+    setProblem(null)
+    try {
+      const result = await updateCar(car.id, { status: next ? 'active' : 'inactive' })
+      setChanged((current) => ({ ...current, [car.id]: { ...car, ...result.data } }))
+    } catch (error) {
+      setProblem(asApiError(error).message)
     }
   }
   const changePerPage = (value: string) => {
@@ -215,14 +227,16 @@ export function CarsPage() {
                   <th scope="col" className="num">
                     Driver per day
                   </th>
-                  <th scope="col">Status</th>
+                  <th scope="col">Active</th>
                   <th scope="col" className="cell-actions">
                     <span className="visually-hidden">Actions</span>
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {state.data.data.map((car) => (
+                {state.data.data.map((original) => {
+                  const car = changed[original.id] ?? original
+                  return (
                   <tr key={car.id} data-selected={selected.includes(car.id) || undefined}>
                     {canWrite && (
                       <td className="cell-check">
@@ -246,24 +260,24 @@ export function CarsPage() {
                     <td className="num">{formatRupiah(car.daily_rate)}</td>
                     <td className="num">{car.driver_daily_fee > 0 ? formatRupiah(car.driver_daily_fee) : <span className="muted">None</span>}</td>
                     <td className="nowrap">
-                      <span className={`status status-${car.status === 'active' ? 'success' : 'neutral'}`}>
-                        <svg className="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                          <path d={car.status === 'active' ? 'M5 12l5 5 9-10' : 'M6 6l12 12M18 6L6 18'} />
-                        </svg>
-                        {car.status === 'active' ? 'Active' : 'Inactive'}
-                      </span>
+                      {canWrite ? (
+                        <RowSwitch name={`${car.brand} ${car.model} ${car.year} on or off`} checked={car.status === 'active'} onToggle={(next) => switchCar(car, next)} />
+                      ) : (
+                        <span className={`status status-${car.status === 'active' ? 'success' : 'neutral'}`}>{car.status === 'active' ? 'Active' : 'Inactive'}</span>
+                      )}
                     </td>
                     <td className="cell-actions">
                       <RowMenu
                         label={`Actions for ${car.brand} ${car.model} ${car.year}`}
                         actions={[
-                          { label: canWrite ? 'Edit' : 'View', to: `/cars/${car.slug}` },
-                          ...(canWrite ? [{ label: 'Delete', danger: true, onSelect: () => (setSelected([car.id]), setConfirming(true)) }] : []),
+                          { label: canWrite ? 'Edit' : 'View', icon: canWrite ? 'edit' : 'view', to: `/cars/${car.slug}` },
+                          ...(canWrite ? [{ label: 'Delete', icon: 'trash' as const, danger: true, onSelect: () => (setSelected([car.id]), setConfirming(true)) }] : []),
                         ]}
                       />
                     </td>
                   </tr>
-                ))}
+                  )
+                })}
               </tbody>
             </table>
           </div>

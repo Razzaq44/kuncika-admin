@@ -1,14 +1,14 @@
 import { useId, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 
-type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & { label: string; options: { value: string; label: string }[] }
+type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & { label: string; options: { value: string; label: string }[]; error?: string }
 
-export function SelectField({ label, options, ...rest }: SelectProps) {
+export function SelectField({ label, options, error, ...rest }: SelectProps) {
   const id = useId()
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
       <div className="select-wrap">
-        <select id={id} className="input select" {...rest}>
+        <select id={id} className="input select" aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : undefined} {...rest}>
           {options.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
@@ -16,6 +16,11 @@ export function SelectField({ label, options, ...rest }: SelectProps) {
           ))}
         </select>
       </div>
+      {error && (
+        <p id={`${id}-error`} className="field-error">
+          {error}
+        </p>
+      )}
     </div>
   )
 }

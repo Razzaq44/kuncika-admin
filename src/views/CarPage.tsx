@@ -1,19 +1,19 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ApiError, asApiError } from '../api/errors'
-import { createCar, createMaintenance, deleteCar, deleteCarPhoto, deleteMaintenance, getCar, listMaintenance, updateCar, uploadCarPhoto, type Car, type CarDetail, type CarPhoto, type CarRequest, type MaintenanceBlock } from '../api/queries'
+import { createCar, createMaintenance, deleteCar, deleteCarPhoto, deleteMaintenance, getCar, listMaintenance, updateCar, uploadCarPhoto, type Car, type CarDetail, type CarPhoto, type CarRequest } from '../api/queries'
 import { useAuth } from '../auth/AuthContext'
 import { Alert } from '../components/Alert'
 import { NoticeDialog } from '../components/NoticeDialog'
 import { ErrorDialog } from '../components/ErrorDialog'
+import { BlocksPanel } from '../components/BlocksPanel'
 import { Button } from '../components/Button'
-import { DateRangeFields } from '../components/DateRange'
 import { Dialog } from '../components/Dialog'
 import { SelectField, TextAreaField } from '../components/Fields'
 import { Switch } from '../components/Switch'
 import { TextField } from '../components/TextField'
 import { categoryLabels, fuelLabels, optionsOf, transmissionLabels } from '../lib/car'
-import { formatDate, formatRupiah } from '../lib/format'
+import { formatRupiah } from '../lib/format'
 import { fieldErrorsOf, focusInvalid } from '../lib/fieldErrors'
 import { useResource } from '../lib/useResource'
 import { usePage } from '../lib/usePage'
@@ -261,7 +261,7 @@ function Editor({ car: initial }: { car: CarDetail | null }) {
       {car ? (
         <>
           <PhotosPanel car={car} editable={editable} onChange={(photos) => setCar({ ...car, photos })} />
-          <MaintenancePanel car={car} editable={can('maintenance.write')} />
+          <BlocksPanel ownerId={car.id} editable={can('maintenance.write')} words={maintenanceWords} api={maintenanceApi} />
           {editable && (
             <section className="panel stack" aria-labelledby="delete-title">
               <h2 id="delete-title">Delete this car</h2>
@@ -409,135 +409,20 @@ function PhotosPanel({ car, editable, onChange }: { car: CarDetail; editable: bo
   )
 }
 
-function MaintenancePanel({ car, editable }: { car: CarDetail; editable: boolean }) {
-  const { state, reload } = useResource((signal) => listMaintenance(car.id, signal), [car.id])
-  const [start, setStart] = useState('')
-  const [end, setEnd] = useState('')
-  const [reason, setReason] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [problem, setProblem] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
-  const [removing, setRemoving] = useState<MaintenanceBlock | null>(null)
-
-  const add = async (event: FormEvent) => {
-    event.preventDefault()
-    setNotice(null)
-    setProblem(null)
-    if (!start || !end || end <= start) {
-      setProblem('Pick the first day and the day the car is back. The last day is not included.')
-      return
-    }
-    setBusy(true)
-    try {
-      await createMaintenance(car.id, { start_date: start, end_date: end, reason: reason.trim() || undefined })
-      setStart('')
-      setEnd('')
-      setReason('')
-      setNotice('The car is blocked for those days.')
-      reload()
-    } catch (error) {
-      setProblem(asApiError(error).message)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const remove = async () => {
-    if (!removing) return
-    setBusy(true)
-    setProblem(null)
-    try {
-      await deleteMaintenance(car.id, removing.id)
-      setNotice('The block is removed. The car can be booked on those days again.')
-      reload()
-    } catch (error) {
-      setProblem(asApiError(error).message)
-    } finally {
-      setBusy(false)
-      setRemoving(null)
-    }
-  }
-
-  return (
-    <section className="panel stack" aria-labelledby="maintenance-title">
-      <h2 id="maintenance-title">Maintenance</h2>
-      <p className="muted">Days the car is in the workshop. It cannot be booked on them, and a block is refused while a booking already covers those days.</p>
-      <NoticeDialog message={notice} onClose={() => setNotice(null)} />
-      <ErrorDialog message={problem} onClose={() => setProblem(null)} />
-      {state.status === 'loading' && <p role="status">Loading the maintenance days</p>}
-      {state.status === 'error' && (
-        <div className="stack">
-          <Alert kind="error">{state.error.message}</Alert>
-          <button type="button" className="btn" onClick={reload}>
-            Try again
-          </button>
-        </div>
-      )}
-      {state.status === 'ready' && state.data.data.length === 0 && <p className="muted">No maintenance is planned.</p>}
-      {state.status === 'ready' && state.data.data.length > 0 && (
-        <ul className="queue block-list">
-          {state.data.data.map((block) => (
-            <li key={block.id}>
-              <span className="block-row">
-                <span className="queue-main">
-                  <strong>
-                    {formatDate(block.start_date)} to {formatDate(block.end_date)}
-                  </strong>
-                  <span className="sub">{block.reason ?? 'No reason given'}</span>
-                </span>
-                {editable && (
-                  <button type="button" className="btn btn-plain" disabled={busy} onClick={() => setRemoving(block)}>
-                    Remove <span className="visually-hidden">the block from {formatDate(block.start_date)}</span>
-                  </button>
-                )}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {editable && (
-        <form className="stack" onSubmit={add} noValidate>
-          <h3>Block days</h3>
-          <div className="form-columns">
-            <DateRangeFields
-              startLabel="First day"
-              endLabel="Back in service on"
-              start={start}
-              end={end}
-              onStart={(value) => {
-                setStart(value)
-                if (end && end <= value) setEnd('')
-              }}
-              onEnd={setEnd}
-              onPick={(from, to) => {
-                setStart(from)
-                setEnd(to)
-              }}
-            />
-            <TextField label="Reason (optional)" maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} />
-          </div>
-          <div className="save-bar">
-            <Button type="submit" className="btn btn-primary" busy={busy}>
-              Block these days
-            </Button>
-          </div>
-        </form>
-      )}
-      {removing && (
-        <Dialog title="Remove this maintenance block?" onClose={() => setRemoving(null)}>
-          <p>
-            {formatDate(removing.start_date)} to {formatDate(removing.end_date)}. Customers can book the car on those days again.
-          </p>
-          <div className="dialog-actions">
-            <button type="button" className="btn btn-plain" onClick={() => setRemoving(null)}>
-              Keep it
-            </button>
-            <Button type="button" className="btn btn-danger" busy={busy} onClick={() => void remove()}>
-              Remove block
-            </Button>
-          </div>
-        </Dialog>
-      )}
-    </section>
-  )
+const maintenanceWords = {
+  key: 'maintenance',
+  title: 'Maintenance',
+  intro: 'Days the car is in the workshop. It cannot be booked on them, and a block is refused while a booking already covers those days.',
+  loading: 'Loading the maintenance days',
+  empty: 'No maintenance is planned.',
+  addTitle: 'Block days',
+  endLabel: 'Back in service on',
+  submit: 'Block these days',
+  pickDays: 'Pick the first day and the day the car is back. The last day is not included.',
+  added: 'The car is blocked for those days.',
+  removed: 'The block is removed. The car can be booked on those days again.',
+  removeTitle: 'Remove this maintenance block?',
+  removeBody: 'Customers can book the car on those days again.',
 }
+
+const maintenanceApi = { list: listMaintenance, create: createMaintenance, remove: deleteMaintenance }
