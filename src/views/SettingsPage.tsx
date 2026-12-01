@@ -7,10 +7,12 @@ import { ErrorDialog } from '../components/ErrorDialog'
 import { Button } from '../components/Button'
 import { TextField } from '../components/TextField'
 import { formatNumber } from '../lib/format'
+import { fieldErrorsOf, focusInvalid } from '../lib/fieldErrors'
 import { useResource } from '../lib/useResource'
 import { usePage } from '../lib/usePage'
 
 const groupTitles: Record<string, string> = {
+  general: 'Business',
   booking: 'Bookings',
   refund: 'Refunds',
   email: 'Email',
@@ -19,7 +21,17 @@ const groupTitles: Record<string, string> = {
 
 const groupOf = (key: string) => key.split('.')[0]
 
+const groupRank = ['general', 'email', 'commission', 'booking', 'refund']
+
+const pageTitles = { general: 'General', booking: 'Booking', refund: 'Refunds' }
+
+const inPage = (only: 'general' | 'booking' | 'refund', key: string) => (only === 'general' ? !['booking', 'refund'].includes(groupOf(key)) : groupOf(key) === only)
+
 const settingLabels: Record<string, string> = {
+  'general.partner_name': 'Business name',
+  'general.address': 'Address',
+  'general.phone': 'Phone',
+  'general.email': 'Contact email',
   'booking.max_rental_days': 'Longest rental (days)',
   'booking.hold_minutes': 'Payment hold (minutes)',
   'booking.code_prefix': 'Booking code prefix',
@@ -45,14 +57,15 @@ function hintOf(setting: Setting): string {
   return parts.join(' ')
 }
 
-export function SettingsPage() {
-  usePage('Settings')
+export function SettingsPage({ only }: { only: 'general' | 'booking' | 'refund' }) {
+  usePage(pageTitles[only])
   const { state, reload } = useResource((signal) => getSettings(signal), [])
   const [settings, setSettings] = useState<Setting[] | null>(null)
   const [draft, setDraft] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
 
   useEffect(() => {
     if (state.status === 'ready') load(state.data.data)
@@ -75,25 +88,34 @@ export function SettingsPage() {
       </div>
     )
   }
-  const list = settings ?? []
+  const list = (settings ?? []).filter((setting) => inPage(only, setting.key))
   const changed = list.filter((setting) => draft[setting.key] !== String(setting.value))
-  const groups = [...new Set(list.map((setting) => groupOf(setting.key)))]
+  const groups = [...new Set(list.map((setting) => groupOf(setting.key)))].sort((a, b) => groupRank.indexOf(a) - groupRank.indexOf(b))
 
   const reset = () => {
-    load(list)
+    load(settings ?? [])
     setNotice(null)
     setProblem(null)
   }
 
-  const submit = async (event: FormEvent) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    const form = event.currentTarget
     setNotice(null)
     setProblem(null)
+    setFieldErrors({})
+    const fail = (error: unknown) => {
+      const found = asApiError(error)
+      const inline = fieldErrorsOf(form, found)
+      if (Object.keys(inline).length === 0) return setProblem(found.message)
+      setFieldErrors(inline)
+      focusInvalid(form)
+    }
     const values: Record<string, number | string> = {}
     try {
       for (const setting of changed) values[setting.key] = valueOf(setting, draft[setting.key])
     } catch (error) {
-      setProblem(asApiError(error).message)
+      fail(error)
       return
     }
     setBusy(true)
@@ -102,7 +124,7 @@ export function SettingsPage() {
       load(result.data)
       setNotice(changed.length === 1 ? 'Setting saved. It applies from the next request.' : `${changed.length} settings saved. They apply from the next request.`)
     } catch (error) {
-      setProblem(asApiError(error).message)
+      fail(error)
     } finally {
       setBusy(false)
     }
@@ -110,7 +132,7 @@ export function SettingsPage() {
 
   return (
     <div className="stack">
-      <h1>Settings</h1>
+      <h1>{pageTitles[only]}</h1>
       <p className="muted">Business rules that differ between partners. A setting that is never changed keeps its default.</p>
       <NoticeDialog message={notice} onClose={() => setNotice(null)} />
       <ErrorDialog message={problem} onClose={() => setProblem(null)} />
@@ -123,7 +145,7 @@ export function SettingsPage() {
                 .filter((setting) => groupOf(setting.key) === group)
                 .map((setting) => (
                   <div key={setting.key} className="stack-small">
-                    <TextField label={labelOf(setting.key)} inputMode={setting.type === 'integer' ? 'numeric' : undefined} hint={hintOf(setting)} value={draft[setting.key] ?? ''} onChange={(event) => setDraft({ ...draft, [setting.key]: event.target.value })} />
+                    <TextField label={labelOf(setting.key)} name={setting.key} error={fieldErrors[setting.key] || undefined} inputMode={setting.type === 'integer' ? 'numeric' : inputModeOf(setting.key)} hint={hintOf(setting)} value={draft[setting.key] ?? ''} onChange={(event) => (setDraft({ ...draft, [setting.key]: event.target.value }), fieldErrors[setting.key] && setFieldErrors({ ...fieldErrors, [setting.key]: '' }))} />
                     <div className="setting-meta">
                       <span className="mono setting-key">{setting.key}</span>
                       {draft[setting.key] !== String(setting.default) && (
@@ -154,10 +176,16 @@ export function SettingsPage() {
 function valueOf(setting: Setting, text: string): number | string {
   if (setting.type === 'text') return text
   const value = text.trim()
-  if (!/^\d+$/.test(value)) throw new ApiError(0, 'invalid', `${labelOf(setting.key)} must be a whole number.`)
+  if (!/^\d+$/.test(value)) throw new ApiError(0, 'invalid', `${labelOf(setting.key)} must be a whole number.`, setting.key)
   const number = Number(value)
   if ((setting.min !== undefined && number < setting.min) || (setting.max !== undefined && number > setting.max)) {
-    throw new ApiError(0, 'invalid', `${labelOf(setting.key)} must be between ${formatNumber(setting.min ?? 0)} and ${formatNumber(setting.max ?? number)}.`)
+    throw new ApiError(0, 'invalid', `${labelOf(setting.key)} must be between ${formatNumber(setting.min ?? 0)} and ${formatNumber(setting.max ?? number)}.`, setting.key)
   }
   return number
+}
+
+function inputModeOf(key: string): 'tel' | 'email' | undefined {
+  if (key === 'general.phone') return 'tel'
+  if (key === 'general.email') return 'email'
+  return undefined
 }

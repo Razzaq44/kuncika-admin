@@ -9,11 +9,9 @@ import { roleLabels } from '../lib/permissions'
 const icons = {
   home: 'M3 11l9-8 9 8M5 10v10h14V10',
   list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
-  sliders: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6',
   menu: 'M4 6h16M4 12h16M4 18h16',
+  gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z',
   tag: 'M3 12V4h8l10 10-8 8L3 12zM7.5 8.5h.01',
-  palette: 'M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4c2 0 3.6-1.6 3.6-3.6C21 6.5 17 3 12 3zM7.5 12h.01M10 8h.01M15 8h.01',
-  shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z',
   car: 'M5 16H3v-4l2-5h14l2 5v4h-2M5 16h14M7 16v2M17 16v2M3 12h18M7.5 13.5h.01M16.5 13.5h.01',
   ticket: 'M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 0 0-6V6H3v3zM13 6v12',
 }
@@ -61,6 +59,7 @@ export function Shell() {
 
   if (!profile) return null
   const can = (permission: string) => profile.permissions.includes(permission)
+  const canSettings = can('settings.manage') || can('appearance.manage') || can('permission.manage')
   const signOut = async () => {
     await logout()
     navigate('/login', { replace: true })
@@ -113,25 +112,6 @@ export function Shell() {
           )}
         </nav>
         <div className="side-foot">
-          {(can('settings.manage') || can('appearance.manage') || can('permission.manage')) && (
-            <nav className="side-nav" aria-label="Manage">
-              {can('settings.manage') && (
-                <Item to="/settings" icon="sliders">
-                  Settings
-                </Item>
-              )}
-              {can('appearance.manage') && (
-                <Item to="/appearance" icon="palette">
-                  Appearance
-                </Item>
-              )}
-              {can('permission.manage') && (
-                <Item to="/permissions" icon="shield">
-                  Permissions
-                </Item>
-              )}
-            </nav>
-          )}
           <div className="side-account">
             <span className="avatar" aria-hidden="true">
               {initials(profile.full_name)}
@@ -140,6 +120,11 @@ export function Shell() {
               <span className="side-person">{profile.full_name}</span>
               <span className="side-role">{roleLabels[profile.role] ?? profile.role}</span>
             </div>
+            {canSettings && (
+              <NavLink to="/settings" className="btn btn-icon side-settings" aria-label="Settings" title="Settings">
+                <Icon name="gear" />
+              </NavLink>
+            )}
           </div>
           <button type="button" className="btn side-signout" onClick={signOut}>
             Sign out

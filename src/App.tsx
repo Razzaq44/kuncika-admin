@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Route, Routes, Navigate } from 'react-router-dom'
 import { getPublicTheme } from './api/queries'
 import { AuthProvider } from './auth/AuthContext'
 import { RequirePermission } from './auth/RequirePermission'
@@ -18,6 +18,7 @@ import { PermissionsPage } from './views/PermissionsPage'
 import { PromotionPage } from './views/PromotionPage'
 import { PromotionsPage } from './views/PromotionsPage'
 import { SettingsPage } from './views/SettingsPage'
+import { SettingsIndex, SettingsLayout } from './views/SettingsLayout'
 import { TodayPage } from './views/TodayPage'
 
 export function App() {
@@ -54,15 +55,22 @@ export function App() {
               <Route path="vouchers/new" element={<PromotionPage key="voucher" kind="voucher" />} />
               <Route path="vouchers/:id" element={<PromotionPage key="voucher" kind="voucher" />} />
             </Route>
-            <Route element={<RequirePermission permission="settings.manage" />}>
-              <Route path="settings" element={<SettingsPage />} />
+            <Route path="settings" element={<SettingsLayout />}>
+              <Route index element={<SettingsIndex />} />
+              <Route element={<RequirePermission permission="settings.manage" />}>
+                <Route path="general" element={<SettingsPage only="general" />} />
+                <Route path="booking" element={<SettingsPage only="booking" />} />
+                <Route path="refunds" element={<SettingsPage only="refund" />} />
+              </Route>
+              <Route element={<RequirePermission permission="appearance.manage" />}>
+                <Route path="appearance" element={<AppearancePage />} />
+              </Route>
+              <Route element={<RequirePermission permission="permission.manage" />}>
+                <Route path="permissions" element={<PermissionsPage />} />
+              </Route>
             </Route>
-            <Route element={<RequirePermission permission="appearance.manage" />}>
-              <Route path="appearance" element={<AppearancePage />} />
-            </Route>
-            <Route element={<RequirePermission permission="permission.manage" />}>
-              <Route path="permissions" element={<PermissionsPage />} />
-            </Route>
+            <Route path="appearance" element={<Navigate to="/settings/appearance" replace />} />
+            <Route path="permissions" element={<Navigate to="/settings/permissions" replace />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Route>

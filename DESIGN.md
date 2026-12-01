@@ -189,3 +189,7 @@ A successful save, upload or delete also opens a dialog ("Done") with an OK butt
 ## Field errors and result dialogs
 
 A failed validation (client or server) shows the message under its field, scrolls the field to the middle and focuses it (F-17); `ApiError.field` and `fields` carry the field names and `src/lib/fieldErrors.ts` maps them to the inputs. A problem with no field of its own opens the "Could not save" dialog. Result dialogs are centered with an icon in a tinted circle, a title, the message and one button (F-18). The voucher code field holds its Generate button in the same row (`.input-row`).
+
+## Settings
+
+One gear icon next to the signed-in account opens Settings. Settings has its own menu: General (business name, address, phone, contact email, then email footer and commission), Booking, Refunds, Appearance, Permissions; each entry shows only for a role that holds its permission. It is a left list on a wide screen. On a phone `/settings` is a list of rows (title, one line of what is inside, a chevron) and each section opens as its own page with a back link, so a growing number of sections never needs sideways scrolling. The sidebar no longer has a Manage group. /appearance and /permissions redirect to the new paths.

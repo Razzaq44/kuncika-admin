@@ -34,11 +34,14 @@ describe('the permissions page', () => {
     expect(screen.queryByRole('link', { name: 'Appearance' })).not.toBeInTheDocument()
   })
 
-  it('has both links for the owner', async () => {
-    asStaff({}, owner)
+  it('opens Appearance and Permissions from the Settings menu for the owner', async () => {
+    asStaff({ 'GET /admin/permissions': matrix(), 'GET /admin/access-log': logOf() }, owner)
     renderApp('/')
-    expect(await screen.findByRole('link', { name: 'Permissions' })).toHaveAttribute('href', '/permissions')
-    expect(screen.getByRole('link', { name: 'Appearance' })).toHaveAttribute('href', '/appearance')
+    expect(await screen.findByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings')
+    renderApp('/settings')
+    const menu = await screen.findByRole('navigation', { name: 'Settings' })
+    expect(within(menu).getByRole('link', { name: 'Permissions' })).toHaveAttribute('href', '/settings/permissions')
+    expect(within(menu).getByRole('link', { name: 'Appearance' })).toHaveAttribute('href', '/settings/appearance')
   })
 
   it('shows one role at a time, chosen from a list, and lets the superadmin switch features off', async () => {

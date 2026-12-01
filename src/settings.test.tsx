@@ -10,9 +10,9 @@ const catalog = () => [
   setting({ key: 'email.footer', type: 'text', value: '', default: '', min: undefined, max: undefined, max_length: 200, description: 'One line added to every email. Empty adds nothing.' }),
 ]
 
-const open = (routes: Record<string, never> = {}) => {
+const open = (routes: Record<string, never> = {}, path = '/settings/booking') => {
   const calls = asStaff({ 'GET /settings': json(200, { data: catalog() }), ...routes }, ['settings.manage'])
-  renderApp('/settings')
+  renderApp(path)
   return calls
 }
 
@@ -31,8 +31,8 @@ describe('the sidebar', () => {
   it('shows Settings only to a role that may manage them', async () => {
     asStaff({}, ['settings.manage'])
     renderApp('/')
-    const manage = await screen.findByRole('navigation', { name: 'Manage' })
-    expect(within(manage).getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings')
+    const side = await screen.findByRole('complementary')
+    expect(within(side).getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings')
   })
 
   it('has no Settings link for an admin', async () => {
@@ -45,7 +45,7 @@ describe('the sidebar', () => {
 
   it('keeps the settings closed to a role without the permission', async () => {
     asStaff({}, ['booking.read'])
-    renderApp('/settings')
+    renderApp('/settings/general')
     expect(await screen.findByRole('heading', { name: 'No access' })).toBeInTheDocument()
   })
 
@@ -122,15 +122,42 @@ describe('the top bar and the theme', () => {
 })
 
 describe('the settings page', () => {
-  it('groups the settings and shows each default, range and description', async () => {
+  it('shows the booking settings with each default, range and description', async () => {
     open()
-    expect(await screen.findByRole('heading', { name: 'Bookings' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Refunds' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Email' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Booking' })).toBeInTheDocument()
     expect(screen.getByLabelText('Longest rental (days)')).toHaveValue('14')
     expect(screen.getByText(/The longest rental a customer can book\. Between 1 and 60\./)).toBeInTheDocument()
-    expect(screen.getByText(/Up to 200 characters\./)).toBeInTheDocument()
+    expect(screen.queryByLabelText('Email footer')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled()
+  })
+
+  it('splits the settings over General, Booking and Refunds', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }))
+    open({}, '/settings/general')
+    expect(await screen.findByLabelText('Email footer')).toBeInTheDocument()
+    expect(screen.getByText(/Up to 200 characters\./)).toBeInTheDocument()
+    expect(screen.queryByLabelText('Longest rental (days)')).not.toBeInTheDocument()
+    const menu = screen.getByRole('navigation', { name: 'Settings' })
+    expect(within(menu).getAllByRole('link').map((link) => link.textContent)).toEqual(['General', 'Booking', 'Refunds'])
+    await userEvent.click(within(menu).getByRole('link', { name: 'Refunds' }))
+    expect(await screen.findByLabelText('Full refund (%)')).toHaveValue('100')
+  })
+
+  it('opens the first section the role may use on a wide screen', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }))
+    open({}, '/settings')
+    expect(await screen.findByRole('heading', { name: 'General' })).toBeInTheDocument()
+  })
+
+  it('shows a list of sections on a phone, with a way back from each', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }))
+    open({}, '/settings')
+    const menu = await screen.findByRole('list')
+    expect(within(menu).getAllByRole('link').map((link) => link.querySelector('strong')?.textContent)).toEqual(['General', 'Booking', 'Refunds'])
+    await userEvent.click(within(menu).getByRole('link', { name: /Booking/ }))
+    expect(await screen.findByRole('heading', { name: 'Booking' })).toBeInTheDocument()
+    await userEvent.click(within(screen.getByRole('main')).getByRole('link', { name: 'Settings' }))
+    expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument()
   })
 
   it('sends only what changed and names the number in the button', async () => {
@@ -158,13 +185,13 @@ describe('the settings page', () => {
     await userEvent.type(field, '90')
     const before = calls.length
     await userEvent.click(screen.getByRole('button', { name: 'Save 1 change' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Longest rental (days) must be between 1 and 60.')
+    expect(await screen.findByText('Longest rental (days) must be between 1 and 60.')).toBeInTheDocument()
     expect(calls.length).toBe(before)
     expect(field).toHaveValue('90')
   })
 
   it('shows the API message and keeps what was typed when the API refuses', async () => {
-    open({ 'PUT /settings': json(400, { error: { code: 'invalid_request', message: 'Partial refund cannot be above the full refund.' } }) } as never)
+    open({ 'PUT /settings': json(400, { error: { code: 'invalid_request', message: 'Partial refund cannot be above the full refund.' } }) } as never, '/settings/refunds')
     const field = await screen.findByLabelText('Full refund (%)')
     await userEvent.clear(field)
     await userEvent.type(field, '40')
@@ -176,15 +203,12 @@ describe('the settings page', () => {
   it('resets every unsaved edit to the saved values without calling the API', async () => {
     const calls = open()
     const days = await screen.findByLabelText('Longest rental (days)')
-    const footer = screen.getByLabelText('Email footer')
     expect(screen.getByRole('button', { name: 'Reset changes' })).toBeDisabled()
     await userEvent.clear(days)
     await userEvent.type(days, '30')
-    await userEvent.type(footer, 'Big sale')
     const before = calls.length
     await userEvent.click(screen.getByRole('button', { name: 'Reset changes' }))
     expect(days).toHaveValue('14')
-    expect(footer).toHaveValue('')
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Reset changes' })).toBeDisabled()
     expect(calls.length).toBe(before)
@@ -225,7 +249,7 @@ describe('the settings page', () => {
       },
       ['settings.manage'],
     )
-    renderApp('/settings')
+    renderApp('/settings/general')
     await userEvent.clear(await screen.findByLabelText('Email footer'))
     await userEvent.click(screen.getByRole('button', { name: 'Save 1 change' }))
     await screen.findByText('Setting saved. It applies from the next request.')
