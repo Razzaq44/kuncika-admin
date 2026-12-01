@@ -247,12 +247,21 @@
 }
 
 .shell-top {
+  position: sticky;
+  top: 0;
+  z-index: 15;
   display: flex;
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-1) var(--space-4);
   background: var(--surface);
   border-bottom: var(--line-width) solid var(--rule);
+}
+
+@media (max-width: 899.98px) {
+  html {
+    scroll-padding-top: 64px;
+  }
 }
 
 .btn-icon {

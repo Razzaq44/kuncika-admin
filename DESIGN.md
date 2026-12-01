@@ -213,3 +213,7 @@ The account row at the foot of the sidebar is two parts split by a thin vertical
 ## Driver details and documents
 
 A driver needs a name, WhatsApp number, 16-digit KTP number, license number, class and expiry, and a photo of the license and of the KTP; the email, a second WhatsApp number, date of birth, address, emergency contact and notes are optional and marked "(optional)". On a new driver the two photos are chosen in the form and uploaded right after the driver is created; if an upload fails the driver stays and the note says which photo is missing. The photos are private: the page loads them through the API with the staff login and shows them as a blob, never from a URL. A driver without every required detail is flagged "Not assigned: details or photos missing" in the list and is not offered for bookings. Delete follows the car pattern (row menu, bulk bar and a "Delete driver" button on the page) and is refused for a driver a booking used.
+
+## Top bar
+
+Below 900px the top bar (menu button, product name, theme switch) is sticky, so the navigation is one tap away at any scroll depth; the drawer and its scrim stay above it, and `scroll-padding-top` keeps anchored and focused fields clear of it. From 900px the sidebar is the navigation and the top bar is hidden.
