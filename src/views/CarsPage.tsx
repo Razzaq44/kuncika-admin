@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { asApiError } from '../api/errors'
 import { deleteCars, listCars, type CarFilters } from '../api/queries'
@@ -7,13 +7,15 @@ import { ActiveFilters } from '../components/ActiveFilters'
 import { Alert } from '../components/Alert'
 import { NoticeDialog } from '../components/NoticeDialog'
 import { ErrorDialog } from '../components/ErrorDialog'
-import { Button } from '../components/Button'
-import { Dialog } from '../components/Dialog'
+import { ConfirmDelete } from '../components/ConfirmDelete'
 import { SelectField } from '../components/Fields'
 import { Pager } from '../components/Pager'
+import { RowMenu } from '../components/RowMenu'
+import { SelectionBar } from '../components/SelectionBar'
 import { TextField } from '../components/TextField'
 import { categoryLabels, optionsOf } from '../lib/car'
 import { formatRupiah } from '../lib/format'
+import { useSelection } from '../lib/useSelection'
 import { useResource } from '../lib/useResource'
 import { usePage } from '../lib/usePage'
 
@@ -46,19 +48,13 @@ export function CarsPage() {
   if (category in categoryLabels) filters.category = category as CarFilters['category']
   const { state, reload } = useResource((signal) => listCars(filters, signal), [key])
   const canWrite = Boolean(profile?.permissions.includes('car.write'))
-  const [selected, setSelected] = useState<string[]>([])
   const [confirming, setConfirming] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const location = useLocation()
   const [notice, setNotice] = useState<string | null>((location.state as { notice?: string } | null)?.notice ?? null)
-  const allBox = useRef<HTMLInputElement>(null)
   const rows = state.status === 'ready' ? state.data.data : []
-  const allSelected = rows.length > 0 && rows.every((row) => selected.includes(row.id))
-  useEffect(() => {
-    if (allBox.current) allBox.current.indeterminate = selected.length > 0 && !allSelected
-  }, [selected, allSelected])
-  const chosen = rows.filter((row) => selected.includes(row.id))
+  const { selected, setSelected, allBox, allSelected, chosen, toggle, toggleAll } = useSelection(rows)
 
   const applyWith = (changes: { q?: string; status?: string; category?: string }) => {
     const next = new URLSearchParams()
@@ -92,8 +88,6 @@ export function CarsPage() {
     else copy.delete('page')
     setParams(copy)
   }
-  const toggle = (id: string) => setSelected((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]))
-  const toggleAll = () => setSelected(allSelected ? [] : rows.map((row) => row.id))
   const confirmDelete = async () => {
     setDeleting(true)
     try {
@@ -193,15 +187,7 @@ export function CarsPage() {
         <>
           <div className="list-head">
             {selected.length > 0 ? (
-              <div className="selection-bar" role="status">
-                <strong>{selected.length} selected</strong>
-                <button type="button" className="btn btn-plain" onClick={() => setSelected([])}>
-                  Clear selection
-                </button>
-                <button type="button" className="btn btn-danger" onClick={() => setConfirming(true)}>
-                  Delete {selected.length}
-                </button>
-              </div>
+              <SelectionBar count={selected.length} onClear={() => setSelected([])} onDelete={() => setConfirming(true)} />
             ) : (
               <p className="muted" aria-live="polite">
                 {state.data.meta.total} {state.data.meta.total === 1 ? 'car' : 'cars'}
@@ -230,6 +216,9 @@ export function CarsPage() {
                     Driver per day
                   </th>
                   <th scope="col">Status</th>
+                  <th scope="col" className="cell-actions">
+                    <span className="visually-hidden">Actions</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -264,6 +253,15 @@ export function CarsPage() {
                         {car.status === 'active' ? 'Active' : 'Inactive'}
                       </span>
                     </td>
+                    <td className="cell-actions">
+                      <RowMenu
+                        label={`Actions for ${car.brand} ${car.model} ${car.year}`}
+                        actions={[
+                          { label: canWrite ? 'Edit' : 'View', to: `/cars/${car.slug}` },
+                          ...(canWrite ? [{ label: 'Delete', danger: true, onSelect: () => (setSelected([car.id]), setConfirming(true)) }] : []),
+                        ]}
+                      />
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -273,25 +271,15 @@ export function CarsPage() {
         </>
       )}
       {confirming && (
-        <Dialog title={`Delete ${chosen.length} ${chosen.length === 1 ? 'car' : 'cars'}?`} onClose={() => setConfirming(false)}>
-          <ul>
-            {chosen.slice(0, 5).map((row) => (
-              <li key={row.id}>
-                {row.brand} {row.model} {row.year}
-              </li>
-            ))}
-            {chosen.length > 5 && <li>and {chosen.length - 5} more</li>}
-          </ul>
-          <p>Their photos, maintenance days and any promotion made only for them go with them. This cannot be undone. A car that bookings used is kept, and you can switch it off instead.</p>
-          <div className="dialog-actions">
-            <button type="button" className="btn btn-plain" onClick={() => setConfirming(false)}>
-              Keep them
-            </button>
-            <Button type="button" className="btn btn-danger" busy={deleting} onClick={() => void confirmDelete()}>
-              Delete {chosen.length} {chosen.length === 1 ? 'car' : 'cars'}
-            </Button>
-          </div>
-        </Dialog>
+        <ConfirmDelete
+          one="car"
+          many="cars"
+          names={chosen.map((row) => `${row.brand} ${row.model} ${row.year}`)}
+          note="Their photos, maintenance days and any promotion made only for them go with them. This cannot be undone. A car that bookings used is kept, and you can switch it off instead."
+          busy={deleting}
+          onConfirm={() => void confirmDelete()}
+          onClose={() => setConfirming(false)}
+        />
       )}
     </div>
   )

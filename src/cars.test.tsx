@@ -289,6 +289,36 @@ describe('deleting cars', () => {
     expect(body).toEqual({ ids: ['c1', 'c2'] })
   })
 
+  it('deletes one car from the menu of its row, after the same question', async () => {
+    let body: { ids: string[] } | undefined
+    asStaff(
+      {
+        'GET /admin/cars': page([car(), car({ id: 'c2', slug: 'honda-brio-2023', brand: 'Honda', model: 'Brio' })]),
+        'POST /admin/cars/delete': async (request: Request) => {
+          body = await request.json()
+          return json(200, { data: { deleted: ['c2'], skipped: [] } })
+        },
+      },
+      manager,
+    )
+    renderApp('/cars')
+    await userEvent.click(await screen.findByRole('button', { name: 'Actions for Honda Brio 2022' }))
+    expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveAttribute('href', '/cars/honda-brio-2023')
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Delete' }))
+    expect(screen.getByRole('heading', { name: 'Delete 1 car?' })).toBeInTheDocument()
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete 1 car' }))
+    expect(await screen.findByText('1 car deleted.')).toBeInTheDocument()
+    expect(body).toEqual({ ids: ['c2'] })
+  })
+
+  it('offers View, not Delete, in the row menu of a role that may only look', async () => {
+    asStaff({ 'GET /admin/cars': page([car()]) }, ['car.read'])
+    renderApp('/cars')
+    await userEvent.click(await screen.findByRole('button', { name: 'Actions for Toyota Avanza 2022' }))
+    expect(screen.getByRole('menuitem', { name: 'View' })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: 'Delete' })).not.toBeInTheDocument()
+  })
+
   it('has no checkboxes for a role that may only look', async () => {
     asStaff({ 'GET /admin/cars': page([car()]) }, ['car.read'])
     renderApp('/cars')

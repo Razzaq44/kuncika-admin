@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { asApiError } from '../api/errors'
 import { deletePromotions, listPromotions, type Promotion, type PromotionFilters } from '../api/queries'
@@ -6,15 +6,17 @@ import { ActiveFilters } from '../components/ActiveFilters'
 import { Alert } from '../components/Alert'
 import { NoticeDialog } from '../components/NoticeDialog'
 import { ErrorDialog } from '../components/ErrorDialog'
-import { Button } from '../components/Button'
-import { Dialog } from '../components/Dialog'
+import { ConfirmDelete } from '../components/ConfirmDelete'
 import { SelectField } from '../components/Fields'
 import { PhaseLabel } from '../components/PhaseLabel'
 import { PromotionSwitch } from '../components/PromotionSwitch'
 import { Pager } from '../components/Pager'
+import { RowMenu } from '../components/RowMenu'
+import { SelectionBar } from '../components/SelectionBar'
 import { TextField } from '../components/TextField'
 import { formatDate } from '../lib/format'
 import { appliesTo, discountLabel, phaseOf } from '../lib/promotion'
+import { useSelection } from '../lib/useSelection'
 import { useResource } from '../lib/useResource'
 import { usePage } from '../lib/usePage'
 
@@ -52,16 +54,11 @@ export function PromotionsPage({ kind = 'promotion' }: { kind?: Kind }) {
   const { state, reload } = useResource((signal) => listPromotions(filters, signal), [key, kind])
   const [problem, setProblem] = useState<string | null>(null)
   const [changed, setChanged] = useState<Record<string, Promotion>>({})
-  const [selected, setSelected] = useState<string[]>([])
   const [confirming, setConfirming] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
-  const allBox = useRef<HTMLInputElement>(null)
   const rows = state.status === 'ready' ? state.data.data : []
-  const allSelected = rows.length > 0 && rows.every((row) => selected.includes(row.id))
-  useEffect(() => {
-    if (allBox.current) allBox.current.indeterminate = selected.length > 0 && !allSelected
-  }, [selected, allSelected])
+  const { selected, setSelected, allBox, allSelected, chosen, toggle, toggleAll } = useSelection(rows)
 
   const applyWith = (changes: { q?: string; status?: string }) => {
     const next = new URLSearchParams()
@@ -93,10 +90,6 @@ export function PromotionsPage({ kind = 'promotion' }: { kind?: Kind }) {
     else copy.delete('page')
     setParams(copy)
   }
-
-  const toggle = (id: string) => setSelected((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]))
-  const toggleAll = () => setSelected(allSelected ? [] : rows.map((row) => row.id))
-  const chosen = rows.filter((row) => selected.includes(row.id))
   const changePerPage = (value: string) => {
     const copy = new URLSearchParams(params)
     copy.delete('page')
@@ -184,15 +177,7 @@ export function PromotionsPage({ kind = 'promotion' }: { kind?: Kind }) {
         <>
           <div className="list-head">
             {selected.length > 0 ? (
-              <div className="selection-bar" role="status">
-                <strong>{selected.length} selected</strong>
-                <button type="button" className="btn btn-plain" onClick={() => setSelected([])}>
-                  Clear selection
-                </button>
-                <button type="button" className="btn btn-danger" onClick={() => setConfirming(true)}>
-                  Delete {selected.length}
-                </button>
-              </div>
+              <SelectionBar count={selected.length} onClear={() => setSelected([])} onDelete={() => setConfirming(true)} />
             ) : (
               <p className="muted" aria-live="polite">
                 {state.data.meta.total} {state.data.meta.total === 1 ? words.one : words.many}
@@ -222,6 +207,9 @@ export function PromotionsPage({ kind = 'promotion' }: { kind?: Kind }) {
                   <th scope="col">Status</th>
                   {kind === 'promotion' && <th scope="col">Banner</th>}
                   <th scope="col">Active</th>
+                  <th scope="col" className="cell-actions">
+                    <span className="visually-hidden">Actions</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -266,6 +254,15 @@ export function PromotionsPage({ kind = 'promotion' }: { kind?: Kind }) {
                       <td className="nowrap">
                         <PromotionSwitch promotion={promotion} onChange={(next) => setChanged({ ...changed, [next.id]: next })} onError={setProblem} />
                       </td>
+                      <td className="cell-actions">
+                        <RowMenu
+                          label={`Actions for ${promotion.name}`}
+                          actions={[
+                            { label: 'Edit', to: `${words.base}/${promotion.id}` },
+                            { label: 'Delete', danger: true, onSelect: () => (setSelected([promotion.id]), setConfirming(true)) },
+                          ]}
+                        />
+                      </td>
                     </tr>
                   )
                 })}
@@ -276,23 +273,15 @@ export function PromotionsPage({ kind = 'promotion' }: { kind?: Kind }) {
         </>
       )}
       {confirming && (
-        <Dialog title={`Delete ${chosen.length} ${chosen.length === 1 ? words.one : words.many}?`} onClose={() => setConfirming(false)}>
-          <ul>
-            {chosen.slice(0, 5).map((row) => (
-              <li key={row.id}>{row.name}</li>
-            ))}
-            {chosen.length > 5 && <li>and {chosen.length - 5} more</li>}
-          </ul>
-          <p>Their banners go with them. This cannot be undone. A {words.one} that bookings used is kept, and you can switch it off instead.</p>
-          <div className="dialog-actions">
-            <button type="button" className="btn btn-plain" onClick={() => setConfirming(false)}>
-              Keep them
-            </button>
-            <Button type="button" className="btn btn-danger" busy={deleting} onClick={() => void confirmDelete()}>
-              Delete {chosen.length} {chosen.length === 1 ? words.one : words.many}
-            </Button>
-          </div>
-        </Dialog>
+        <ConfirmDelete
+          one={words.one}
+          many={words.many}
+          names={chosen.map((row) => row.name)}
+          note={`Their banners go with them. This cannot be undone. A ${words.one} that bookings used is kept, and you can switch it off instead.`}
+          busy={deleting}
+          onConfirm={() => void confirmDelete()}
+          onClose={() => setConfirming(false)}
+        />
       )}
     </div>
   )

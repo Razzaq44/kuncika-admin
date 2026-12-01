@@ -2021,3 +2021,70 @@
   display: grid;
   gap: var(--space-1);
 }
+
+.cell-actions {
+  width: var(--control-height);
+  padding-inline: var(--space-2);
+  text-align: end;
+}
+
+.row-menu-button {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text);
+}
+
+.row-menu {
+  position: fixed;
+  z-index: 40;
+  display: grid;
+  min-width: 160px;
+  padding: var(--space-1);
+  background: var(--surface);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow);
+}
+
+.row-menu-item {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.row-menu-item:hover,
+.row-menu-item:focus-visible {
+  background: var(--neutral-tint);
+}
+
+.row-menu-danger {
+  color: var(--danger);
+}
+
+.table .cell-actions {
+  position: sticky;
+  right: 0;
+  z-index: 2;
+  background: var(--surface);
+  transition: background 100ms;
+}
+
+.table thead .cell-actions {
+  background: var(--panel);
+}
+
+.table tbody tr:hover .cell-actions {
+  background: color-mix(in srgb, var(--panel) 55%, var(--surface));
+}
+
+.table tbody tr[data-selected] .cell-actions {
+  background: var(--neutral-tint);
+}
