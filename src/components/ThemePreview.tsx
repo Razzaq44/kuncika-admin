@@ -6,7 +6,7 @@ export function ThemePreview({ tokens }: { tokens: Tokens }) {
   return (
     <div className="pv" style={style} role="img" aria-label="A preview of the storefront with these colors">
       <div className="pv-header">
-        <strong>Go Rent</strong>
+        <strong>Kuncika</strong>
         <span>Cars</span>
         <span>Help</span>
         <span className="pv-signin">Sign in</span>

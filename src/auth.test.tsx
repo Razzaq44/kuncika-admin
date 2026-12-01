@@ -68,8 +68,8 @@ describe('the sign-in page', () => {
   it('shows the product name, what it is for and the copyright', async () => {
     mockApi({})
     renderApp('/login')
-    expect(screen.getByLabelText('Go Rent', { selector: 'section' })).toHaveTextContent('Back office for vehicle rental partners')
-    expect(screen.getByText(`© ${new Date().getFullYear()} Go Rent. All rights reserved.`)).toBeInTheDocument()
+    expect(screen.getByLabelText('Kuncika', { selector: 'section' })).toHaveTextContent('Back office for vehicle rental partners')
+    expect(screen.getByText(`© ${new Date().getFullYear()} Kuncika. All rights reserved.`)).toBeInTheDocument()
     expect(screen.getByText('For staff accounts. Customers rent cars on the storefront.')).toBeInTheDocument()
   })
 
