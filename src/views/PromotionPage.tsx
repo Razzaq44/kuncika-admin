@@ -332,12 +332,12 @@ function BannerPanel({ promotion, onChange }: { promotion: Promotion; onChange: 
         <div className="form-columns">
           <TextField label="Headline" value={draft.title} maxLength={80} onChange={(event) => set('title', event.target.value)} />
           <TextField label="Order" inputMode="numeric" hint="Lower numbers come first." value={draft.position} onChange={(event) => set('position', event.target.value)} />
-          <TextAreaField label="Text (optional)" maxLength={200} value={draft.text} onChange={(event) => set('text', event.target.value)} />
-          <div className="stack-small">
-            <TextField label="Button link (optional)" hint="A page on the site such as /?category=suv, or an https address." value={draft.link} onChange={(event) => set('link', event.target.value)} />
-            <TextField label="Button label (optional)" maxLength={40} value={draft.link_label} onChange={(event) => set('link_label', event.target.value)} />
-          </div>
         </div>
+        <div className="form-columns">
+          <TextField label="Button label (optional)" maxLength={40} value={draft.link_label} onChange={(event) => set('link_label', event.target.value)} />
+          <TextField label="Button link (optional)" hint="A page on the site such as /?category=suv, or an https address." value={draft.link} onChange={(event) => set('link', event.target.value)} />
+        </div>
+        <TextAreaField label="Text (optional)" maxLength={200} value={draft.text} onChange={(event) => set('text', event.target.value)} />
       </div>
       <label className="choice">
         <input type="checkbox" checked={draft.on} onChange={(event) => set('on', event.target.checked)} />

@@ -179,13 +179,10 @@ export function DriversPage() {
       {state.status === 'ready' && state.data.data.length > 0 && (
         <>
           <div className="list-head">
-            {selected.length > 0 ? (
-              <SelectionBar count={selected.length} onClear={() => setSelected([])} onDelete={() => setConfirming(true)} />
-            ) : (
-              <p className="muted" aria-live="polite">
+            <p className="muted" aria-live="polite">
                 {state.data.meta.total} {state.data.meta.total === 1 ? 'driver' : 'drivers'}
-              </p>
-            )}
+            </p>
+            {selected.length > 0 && <SelectionBar count={selected.length} onClear={() => setSelected([])} onDelete={() => setConfirming(true)} />}
             <SelectField label="Per page" value={String(perPage)} onChange={(event) => changePerPage(event.target.value)} options={pageSizes.map((size) => ({ value: String(size), label: String(size) }))} />
           </div>
           <div className="table-wrap" role="region" aria-label="Drivers" tabIndex={0}>
