@@ -2350,7 +2350,8 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: var(--space-4);
-  margin: 0;
+  margin-inline: 0;
+  margin-bottom: 0;
   padding: 0;
   list-style: none;
 }
@@ -2412,7 +2413,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2) var(--space-4);
+  gap: var(--space-4);
 }
 
 .work-tabs {
