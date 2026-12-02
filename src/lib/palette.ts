@@ -83,12 +83,12 @@ function fit(color: string, against: string, minimum: number): string {
 
 const dark = '#0c1723'
 
-function onColor(color: string): { fill: string; on: string } {
-  const white = contrast('#ffffff', color)
-  const black = contrast(dark, color)
-  const on = white >= black ? '#ffffff' : dark
-  if (Math.max(white, black) >= 4.5) return { fill: color, on }
-  return { fill: fit(color, on, 4.5), on }
+function onColor(color: string, backgrounds: string[] = []): { fill: string; on: string } {
+  if (contrast('#ffffff', color) >= 4.5) return { fill: color, on: '#ffffff' }
+  const darker = fit(color, '#ffffff', 4.5)
+  if (backgrounds.every((back) => contrast(darker, back) >= 3)) return { fill: darker, on: '#ffffff' }
+  if (contrast(dark, color) >= 4.5) return { fill: color, on: dark }
+  return { fill: fit(color, dark, 4.5), on: dark }
 }
 
 const hueOf = (hex: string, fallback: string) => (toOklch(hex).c > 0.01 ? toOklch(hex).h : toOklch(fallback).h)
@@ -112,7 +112,7 @@ function separated(fill: string, backgrounds: string[], minimum: number): string
 
 function deriveLight(base: Base): Tokens {
   const surface = mix(base.background, '#ffffff', 0.8)
-  const brand = onColor(separated(base.primary, [base.background, surface], 3))
+  const brand = onColor(separated(base.primary, [base.background, surface], 3), [base.background, surface])
   const cta = onColor(base.accent)
   const primary = toOklch(base.primary)
   return {
@@ -138,7 +138,7 @@ function deriveLight(base: Base): Tokens {
 function deriveDark(base: Base): Tokens {
   const surface = mix(base.background, '#ffffff', 0.11)
   const text = fit(base.text, base.background, 7)
-  const brand = onColor(separated(base.primary, [base.background, surface], 3))
+  const brand = onColor(separated(base.primary, [base.background, surface], 3), [base.background, surface])
   const cta = onColor(base.accent)
   const ink = mix(base.background, '#000000', 0.5)
   return {

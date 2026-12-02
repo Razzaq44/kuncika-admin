@@ -133,4 +133,23 @@ describe('color theory presets', () => {
     const accents = new Set(schemes.map((scheme) => generate('#025ba6', scheme.id).light.accent))
     expect(accents.size).toBeGreaterThanOrEqual(4)
   })
+
+  it('puts white text on the brand and action colors in the light theme, darkening the fill instead of using dark text', () => {
+    const saved: Base = { text: '#10212f', background: '#eff7fe', primary: '#62aae4', secondary: '#dbeefe', accent: '#81c5fe' }
+    const light = deriveTheme(saved).light
+    expect(light['on-brand']).toBe('#ffffff')
+    expect(light['on-cta']).toBe('#ffffff')
+    expect(contrast(light.brand, light['on-brand'])).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(light.cta, light['on-cta'])).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(light.brand, light.bg)).toBeGreaterThanOrEqual(3)
+  })
+
+  it('falls back to dark text when darkening the fill would make it vanish into the page', () => {
+    const base: Base = { text: '#e6ecf3', background: '#081215', primary: '#9fd4f5', secondary: '#2e4a4f', accent: '#ffd23f' }
+    const dark = deriveTheme({ ...defaultBase, primary: '#9fd4f5' }).dark
+    for (const mode of [dark, deriveModes({ light: defaultBase, dark: base }).dark]) {
+      expect(contrast(mode.brand, mode['on-brand'])).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(mode.brand, mode.surface)).toBeGreaterThanOrEqual(3)
+    }
+  })
 })

@@ -191,6 +191,14 @@ describe('the appearance page', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('too weak')
   })
 
+  it('lets the owner save again when the colors were worked out by an older rule', async () => {
+    const base = { text: '#111111', background: '#ffffff', primary: '#1d6b3a', secondary: '#e8f3ec', accent: '#f2c230' }
+    asStaff({ 'GET /admin/theme': json(200, { data: { base, tokens: { light: { bg: '#ffffff' }, dark: {} }, updated_at: '2026-11-30T10:00:00Z' } }) }, owner)
+    renderApp('/appearance')
+    await waitFor(() => expect(screen.getByLabelText('Primary')).toHaveValue('#1d6b3a'))
+    expect(screen.getByRole('button', { name: 'Save colors' })).toBeEnabled()
+  })
+
   it('goes back to the built-in colors after a question', async () => {
     const calls = asStaff(
       {

@@ -41,6 +41,7 @@ export function AppearancePage() {
   usePage('Appearance')
   const { state } = useResource((signal) => getTheme(signal), [])
   const [saved, setSaved] = useState<Modes | null>(null)
+  const [storedTokens, setStoredTokens] = useState<string | null>(null)
   const [modes, setModes] = useState<Modes>(defaultModes)
   const [typed, setTyped] = useState<Record<string, string>>({})
   const [mode, setMode] = useState<'light' | 'dark'>('light')
@@ -57,6 +58,7 @@ export function AppearancePage() {
     const stored = state.data.data
     const next: Modes = stored ? { light: { ...stored.base }, dark: stored.base_dark ? { ...stored.base_dark } : darkOf(stored.base) } : defaultModes
     setSaved(stored ? next : null)
+    setStoredTokens(stored ? JSON.stringify(stored.tokens) : null)
     setModes(next)
     setSeed(next.light.primary)
   }, [state])
@@ -64,7 +66,8 @@ export function AppearancePage() {
   const derived = useMemo(() => deriveModes(modes), [modes])
   const checks = checkPairs(derived[mode])
   const failing = (['light', 'dark'] as const).flatMap((name) => checkPairs(derived[name]).filter((check) => check.ratio < check.minimum - 0.05).map((check) => ({ ...check, mode: name })))
-  const dirty = !sameModes(modes, saved ?? defaultModes)
+  const outdated = saved !== null && storedTokens !== null && storedTokens !== JSON.stringify(derived)
+  const dirty = !sameModes(modes, saved ?? defaultModes) || outdated
   const picked = schemes.find((item) => item.id === scheme) ?? schemes[0]
 
   if (state.status === 'loading') {
@@ -115,6 +118,7 @@ export function AppearancePage() {
       if (!stored) throw new Error('The theme was not saved')
       setSaved({ light: { ...stored.base }, dark: stored.base_dark ? { ...stored.base_dark } : modes.dark })
       applySiteTheme(stored.tokens as unknown as Derived)
+      setStoredTokens(JSON.stringify(stored.tokens))
       setNotice('Saved. The storefront and this back office use these colors now.')
     } catch (error) {
       setProblem(asApiError(error).message)
