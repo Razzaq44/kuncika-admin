@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
 import { asStaff, json, renderApp } from './test/helpers'
@@ -492,8 +492,7 @@ describe('the banner image', () => {
     expect(within(preview).getByText('Year-end rates')).toBeInTheDocument()
     expect(within(preview).getByText('See SUVs')).toBeInTheDocument()
     expect(within(preview).getByAltText('The current banner image')).toHaveAttribute('src', 'https://cdn.example.test/banner.jpg')
-    await userEvent.clear(screen.getByLabelText('Headline'))
-    await userEvent.type(screen.getByLabelText('Headline'), 'Typed headline');
+    fireEvent.change(screen.getByLabelText('Headline'), { target: { value: 'Typed headline' } })
     expect(within(preview).getByText('Typed headline')).toBeInTheDocument()
   })
 

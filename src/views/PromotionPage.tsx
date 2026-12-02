@@ -189,7 +189,7 @@ function Editor({ promotion: initial, kind }: { promotion: Promotion | null; kin
         <h1>{promotion ? promotion.name : words.create}</h1>
         {promotion && phase && (
           <div className="status-cell">
-            <span className={`status status-${phase.tone}`}>{phase.label}</span>
+            {phase.label !== 'Live' && phase.label !== 'Inactive' && <span className={`status status-${phase.tone}`}>{phase.label}</span>}
             <PromotionSwitch promotion={promotion} onChange={(next) => { setPromotion(next); setDraft((current) => ({ ...current, status: next.status })) }} onError={setProblem} />
           </div>
         )}
