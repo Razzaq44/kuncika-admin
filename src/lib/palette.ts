@@ -112,8 +112,8 @@ function separated(fill: string, backgrounds: string[], minimum: number): string
 
 function deriveLight(base: Base): Tokens {
   const surface = mix(base.background, '#ffffff', 0.8)
-  const brand = onColor(separated(base.primary, [base.background, surface], 3), [base.background, surface])
-  const cta = onColor(base.accent)
+  const brand = onColor(separated(base.accent, [base.background, surface], 3), [base.background, surface])
+  const cta = onColor(base.primary, [base.background, surface])
   const primary = toOklch(base.primary)
   return {
     bg: base.background,
@@ -136,11 +136,12 @@ function deriveLight(base: Base): Tokens {
 }
 
 function deriveDark(base: Base): Tokens {
-  const surface = mix(base.background, '#ffffff', 0.11)
+  const surface = lifted(base.background, 1.45)
   const text = fit(base.text, base.background, 7)
-  const brand = onColor(separated(base.primary, [base.background, surface], 3), [base.background, surface])
-  const cta = onColor(base.accent)
+  const brand = onColor(separated(base.accent, [base.background, surface], 3), [base.background, surface])
+  const cta = onColor(base.primary, [base.background, surface])
   const ink = mix(base.background, '#000000', 0.5)
+  const panel = apart(base.secondary, surface, 1.2)
   return {
     bg: base.background,
     surface,
@@ -148,8 +149,8 @@ function deriveDark(base: Base): Tokens {
     muted: fit(mix(text, base.background, 0.3), base.background, 4.5),
     line: fit(mix(text, base.background, 0.5), surface, 3),
     rule: mix(base.background, text, 0.12),
-    panel: base.secondary,
-    'panel-line': mix(base.secondary, text, 0.18),
+    panel,
+    'panel-line': mix(panel, text, 0.18),
     brand: brand.fill,
     'on-brand': brand.on,
     'brand-text': fit(base.primary, surface, 4.5),
@@ -225,13 +226,13 @@ const pairs: { label: string; front: keyof Tokens; back: keyof Tokens; minimum: 
   { label: 'Text on a card', front: 'text', back: 'surface', minimum: 4.5 },
   { label: 'Secondary text on the background', front: 'muted', back: 'bg', minimum: 4.5 },
   { label: 'Text on a panel', front: 'text', back: 'panel', minimum: 4.5 },
-  { label: 'Text on the brand color', front: 'on-brand', back: 'brand', minimum: 4.5 },
-  { label: 'The brand color as text on a card', front: 'brand-text', back: 'surface', minimum: 4.5 },
-  { label: 'The brand color against the page', front: 'brand', back: 'bg', minimum: 3 },
-  { label: 'The brand color against a card', front: 'brand', back: 'surface', minimum: 3 },
-  { label: 'Text on the action button', front: 'on-cta', back: 'cta', minimum: 4.5 },
+  { label: 'Text on the accent color', front: 'on-brand', back: 'brand', minimum: 4.5 },
+  { label: 'The accent color as text on a card', front: 'brand-text', back: 'surface', minimum: 4.5 },
+  { label: 'The accent color against the page', front: 'brand', back: 'bg', minimum: 3 },
+  { label: 'The accent color against a card', front: 'brand', back: 'surface', minimum: 3 },
+  { label: 'Text on the primary button', front: 'on-cta', back: 'cta', minimum: 4.5 },
   { label: 'Text on the dark band', front: 'on-ink', back: 'ink', minimum: 4.5 },
-  { label: 'Edge of the action button on a card', front: 'cta-border', back: 'surface', minimum: 3 },
+  { label: 'Edge of the primary button on a card', front: 'cta-border', back: 'surface', minimum: 3 },
   { label: 'Border of a field on a card', front: 'line', back: 'surface', minimum: 3 },
 ]
 
@@ -246,4 +247,21 @@ export function cssOf(tokens: Derived | null): string {
   if (!tokens) return ''
   const block = (set: Tokens, indent: string) => tokenNames.map((name) => `${indent}--${name}: ${set[name]};`).join('\n')
   return `:root {\n${block(tokens.light, '  ')}\n}\n:root[data-theme='dark'] {\n${block(tokens.dark, '  ')}\n}\n@media (prefers-color-scheme: dark) {\n  :root:not([data-theme='light']) {\n${block(tokens.dark, '    ')}\n  }\n}\n`
+}
+
+function lifted(color: string, ratio: number): string {
+  for (let amount = 0.05; amount <= 0.6; amount += 0.01) {
+    const candidate = mix(color, '#ffffff', amount)
+    if (contrast(candidate, color) >= ratio) return candidate
+  }
+  return mix(color, '#ffffff', 0.6)
+}
+
+function apart(color: string, from: string, ratio: number): string {
+  if (contrast(color, from) >= ratio) return color
+  for (let amount = 0.05; amount <= 0.6; amount += 0.01) {
+    const candidate = mix(color, '#ffffff', amount)
+    if (contrast(candidate, from) >= ratio) return candidate
+  }
+  return color
 }

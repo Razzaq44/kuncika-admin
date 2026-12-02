@@ -70,10 +70,10 @@ describe('the brand color keeps apart from what it sits on', () => {
   it('lists the two separation checks, and fails a brand that melts into the page', () => {
     const tokens = deriveTheme(defaultBase).dark
     const labels = checkPairs(tokens).map((check) => check.label)
-    expect(labels).toContain('The brand color against the page')
-    expect(labels).toContain('The brand color against a card')
+    expect(labels).toContain('The accent color against the page')
+    expect(labels).toContain('The accent color against a card')
     const melted = { ...tokens, brand: tokens.bg }
-    expect(checkPairs(melted).find((check) => check.label === 'The brand color against the page')?.level).toBe('fail')
+    expect(checkPairs(melted).find((check) => check.label === 'The accent color against the page')?.level).toBe('fail')
   })
 })
 
@@ -152,4 +152,11 @@ describe('color theory presets', () => {
       expect(contrast(mode.brand, mode.surface)).toBeGreaterThanOrEqual(3)
     }
   })
+
+  it.each(Object.entries(bases))('lifts a card clearly off the page in the dark theme for %s, and keeps a panel apart from a card', (_name, base) => {
+    const dark = deriveTheme(base).dark
+    expect(contrast(dark.surface, dark.bg)).toBeGreaterThanOrEqual(1.4)
+    expect(contrast(dark.panel, dark.surface)).toBeGreaterThanOrEqual(1.15)
+  })
 })
+

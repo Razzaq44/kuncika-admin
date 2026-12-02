@@ -18,9 +18,9 @@ type Role = { key: keyof Base; label: string; pairs: string[] }
 const roles: Role[] = [
   { key: 'text', label: 'Text', pairs: ['Text on the background'] },
   { key: 'background', label: 'Background', pairs: ['Text on the background'] },
-  { key: 'primary', label: 'Primary', pairs: ['Text on the brand color', 'The brand color against the page'] },
+  { key: 'primary', label: 'Primary', pairs: ['Text on the primary button'] },
   { key: 'secondary', label: 'Secondary', pairs: ['Text on a panel'] },
-  { key: 'accent', label: 'Accent', pairs: ['Text on the action button'] },
+  { key: 'accent', label: 'Accent', pairs: ['Text on the accent color', 'The accent color against the page'] },
 ]
 
 const sameBase = (a: Base, b: Base) => roles.every((role) => a[role.key].toLowerCase() === b[role.key].toLowerCase())
@@ -163,9 +163,9 @@ export function AppearancePage() {
             <h2 id="seed-title">Start from one color</h2>
             <div className="form-columns">
               <div className="field">
-                <label htmlFor="seed-color">Primary color</label>
+                <label htmlFor="seed-color">Starting color</label>
                 <div className="color-inputs">
-                  <input type="color" className="color-swatch" aria-label="Primary color, pick a color" value={seed} onChange={(event) => (setSeedText(null), setSeed(event.target.value.toLowerCase()))} />
+                  <input type="color" className="color-swatch" aria-label="Starting color, pick a color" value={seed} onChange={(event) => (setSeedText(null), setSeed(event.target.value.toLowerCase()))} />
                   <input id="seed-color" className="input mono" value={seedValue} maxLength={7} spellCheck={false} aria-invalid={!isHex(seedValue) || undefined} onChange={(event) => changeSeed(event.target.value)} />
                 </div>
                 {!isHex(seedValue) && <p className="field-error">Use a color like #1b2737.</p>}
@@ -184,6 +184,7 @@ export function AppearancePage() {
                 Apply to both
               </button>
             </div>
+            <p className="muted">The dark theme lifts a very dark starting color so it stays visible on a dark page.</p>
           </section>
 
           <form
