@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from 'react'
 import { ApiError, asApiError } from '../api/errors'
-import { cancelBooking, completeBooking, recordPickup, recordRefund, recordReturn, type AdminBookingDetail } from '../api/queries'
+import { cancelBooking, completeBooking, recordPickup, recordRefund, recordReturn, uploadPickupNote, type AdminBookingDetail } from '../api/queries'
 import { formatNumber, formatRupiah } from '../lib/format'
 import { ErrorDialog } from './ErrorDialog'
 import { Button } from './Button'
 import { Dialog } from './Dialog'
 import { TextAreaField } from './Fields'
+import { PickupNotePicker } from './PickupNote'
 import { TextField } from './TextField'
 
 export type Outcome = (message: string) => void
@@ -66,6 +67,7 @@ export function PickupDialog({ booking, onDone, onClose }: Props) {
   const [odometer, setOdometer] = useState('')
   const [fuel, setFuel] = useState('')
   const [notes, setNotes] = useState('')
+  const [note, setNote] = useState<File | null>(null)
   return (
     <ActionForm
       title={`Record the pickup of ${booking.code}`}
@@ -73,6 +75,8 @@ export function PickupDialog({ booking, onDone, onClose }: Props) {
       onClose={onClose}
       onSubmit={async () => {
         const body = { odometer_km: whole(odometer, 'The odometer reading', 0, 2000000), fuel_level: whole(fuel, 'The fuel level', 0, 100), notes: notes.trim() || undefined }
+        if (!note) throw invalid('Add the photo of the note signed by the renter.')
+        await uploadPickupNote(booking.id, note)
         await recordPickup(booking.id, body)
         onDone('Pickup recorded. The booking is now picked up.')
       }}
@@ -80,6 +84,7 @@ export function PickupDialog({ booking, onDone, onClose }: Props) {
       <TextField label="Odometer (km)" inputMode="numeric" value={odometer} onChange={(event) => setOdometer(event.target.value)} />
       <TextField label="Fuel level (%)" inputMode="numeric" hint="0 is empty, 100 is full." value={fuel} onChange={(event) => setFuel(event.target.value)} />
       <TextAreaField label="Notes (optional)" value={notes} maxLength={1000} onChange={(event) => setNotes(event.target.value)} />
+      <PickupNotePicker picked={note} onPick={setNote} />
     </ActionForm>
   )
 }

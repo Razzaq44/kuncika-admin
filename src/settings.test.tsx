@@ -115,9 +115,10 @@ describe('the top bar and the theme', () => {
     expect(await screen.findByRole('button', { name: 'Switch to the light theme' })).toBeInTheDocument()
   })
 
-  it('offers the switch on the sign-in page too', () => {
+  it('has no bar with a switch on the sign-in page, which follows the device theme', () => {
     renderApp('/login')
-    expect(screen.getByRole('button', { name: 'Switch to the dark theme' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Switch to the/ })).not.toBeInTheDocument()
   })
 })
 

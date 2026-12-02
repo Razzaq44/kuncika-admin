@@ -15,6 +15,7 @@ const icons = {
   car: 'M5 16H3v-4l2-5h14l2 5v4h-2M5 16h14M7 16v2M17 16v2M3 12h18M7.5 13.5h.01M16.5 13.5h.01',
   user: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
   receipt: 'M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 8h6M9 12h6',
+  check: 'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2zM9 14l2 2 4-4',
   ticket: 'M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 0 0-6V6H3v3zM13 6v12',
 }
 
@@ -92,6 +93,11 @@ export function Shell() {
           <Item to="/" icon="home" end>
             Today
           </Item>
+          {can('booking.read') && (
+            <Item to="/work" icon="check">
+              Work due
+            </Item>
+          )}
           {can('booking.read') && (
             <Item to="/bookings" icon="list">
               Bookings

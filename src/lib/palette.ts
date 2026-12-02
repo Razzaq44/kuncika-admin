@@ -4,7 +4,7 @@ export type Derived = { light: Tokens; dark: Tokens }
 
 export const tokenNames = ['bg', 'surface', 'text', 'muted', 'line', 'rule', 'panel', 'panel-line', 'brand', 'on-brand', 'brand-text', 'cta', 'on-cta', 'cta-border', 'ink', 'on-ink'] as const
 
-export const defaultBase: Base = { text: '#1b2737', background: '#f0f6ff', primary: '#025ba6', secondary: '#deedfe', accent: '#fea92f' }
+export const defaultBase: Base = { text: '#1b2737', background: '#f0f6ff', primary: '#025ba6', secondary: '#deedfe', accent: '#b45309' }
 
 type Oklch = { l: number; c: number; h: number }
 
@@ -95,7 +95,7 @@ const hueOf = (hex: string, fallback: string) => (toOklch(hex).c > 0.01 ? toOklc
 
 export type Modes = { light: Base; dark: Base }
 
-export const defaultDark: Base = { text: '#e6ecf3', background: '#081215', primary: '#3a9bfd', secondary: '#2e4a4f', accent: '#fea92f' }
+export const defaultDark: Base = { text: '#e6ecf3', background: '#081215', primary: '#3a9bfd', secondary: '#2e4a4f', accent: '#b45309' }
 
 export const defaultModes: Modes = { light: defaultBase, dark: defaultDark }
 

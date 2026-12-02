@@ -97,7 +97,7 @@ export type TodayJob = Schemas['TodayJob']
 
 export const getTodayFleet = (signal?: AbortSignal) => unwrap(api.GET('/admin/today/fleet', { signal }))
 
-export const getTodayQueues = (signal?: AbortSignal) => unwrap(api.GET('/admin/today/queues', { signal }))
+export const getTodayQueues = (signal?: AbortSignal, limit?: number, scope?: 'all' | 'today' | 'late') => unwrap(api.GET('/admin/today/queues', { params: { query: { limit, scope } }, signal }))
 
 export const getSummary = (from: string, to: string, signal?: AbortSignal) => unwrap(api.GET('/reports/summary', { params: { query: { from, to } }, signal }))
 
@@ -215,3 +215,17 @@ export const markStatementPaid = (id: string, reference: string) => unwrap(api.P
 
 export const voidStatement = (id: string, reason: string) => unwrap(api.POST('/commission/statements/{id}/void', { params: { path: { id } }, body: { reason: reason || null } }))
 
+export const uploadPickupNote = (id: string, file: File) =>
+  unwrap(
+    api.PUT('/admin/bookings/{id}/pickup-note', {
+      params: { path: { id } },
+      body: { file: file as unknown as string },
+      bodySerializer: () => {
+        const form = new FormData()
+        form.append('file', file)
+        return form
+      },
+    }),
+  )
+
+export const getPickupNote = (id: string, signal?: AbortSignal) => unwrap(api.GET('/admin/bookings/{id}/pickup-note', { params: { path: { id } }, parseAs: 'blob', signal }))

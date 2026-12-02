@@ -4,6 +4,7 @@ import { getBooking, type AdminBookingDetail } from '../api/queries'
 import { useAuth } from '../auth/AuthContext'
 import { Alert } from '../components/Alert'
 import { NoticeDialog } from '../components/NoticeDialog'
+import { PickupNoteView } from '../components/PickupNote'
 import { CancelDialog, CompleteDialog, paidAmount, PickupDialog, RefundDialog, ReturnDialog } from '../components/BookingActions'
 import { ReviewLabel, StatusLabel } from '../components/StatusLabel'
 import { formatDate, formatDateTime, formatDays, formatNumber, formatRupiah } from '../lib/format'
@@ -211,6 +212,12 @@ function Detail({ booking, refresh }: { booking: AdminBookingDetail; refresh: ()
                 </li>
               ))}
             </ul>
+          )}
+          {booking.pickup_note && (
+            <>
+              <h3>Note signed by the renter</h3>
+              <PickupNoteView bookingId={booking.id} />
+            </>
           )}
         </section>
 

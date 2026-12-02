@@ -160,8 +160,11 @@ describe('a booking', () => {
 
   it('records a pickup with the readings typed in', async () => {
     let body: unknown
+    const order: string[] = []
     open({ status: 'confirmed' }, undefined, {
+      'PUT /admin/bookings/b1/pickup-note': () => (order.push('note'), json(200, { data: detail({ pickup_note: true }) })),
       'POST /admin/bookings/b1/pickup': async (request: Request) => {
+        order.push('pickup')
         body = await request.json()
         return json(200, { data: listItem({ status: 'picked_up' }) })
       },
@@ -170,9 +173,29 @@ describe('a booking', () => {
     await userEvent.type(screen.getByLabelText('Odometer (km)'), '12340')
     await userEvent.type(screen.getByLabelText('Fuel level (%)'), '80')
     await userEvent.type(screen.getByLabelText('Notes (optional)'), 'Scratch on the left door')
+    await userEvent.upload(screen.getByLabelText(/Note signed by the renter/), new File(['x'], 'note.jpg', { type: 'image/jpeg' }))
+    expect(screen.getByAltText('Note signed by the renter')).toBeInTheDocument()
     await userEvent.click(screen.getAllByRole('button', { name: 'Record pickup' })[1])
     expect(await screen.findByText('Pickup recorded. The booking is now picked up.')).toBeInTheDocument()
     expect(body).toEqual({ odometer_km: 12340, fuel_level: 80, notes: 'Scratch on the left door' })
+    expect(order).toEqual(['note', 'pickup'])
+  })
+
+  it('refuses a pickup without the photo of the signed note and sends nothing', async () => {
+    const calls = open({ status: 'confirmed' })
+    await userEvent.click(await screen.findByRole('button', { name: 'Record pickup' }))
+    await userEvent.type(screen.getByLabelText('Odometer (km)'), '100')
+    await userEvent.type(screen.getByLabelText('Fuel level (%)'), '50')
+    const before = calls.length
+    await userEvent.click(screen.getAllByRole('button', { name: 'Record pickup' })[1])
+    expect(await screen.findByRole('alert')).toHaveTextContent('Add the photo of the note signed by the renter.')
+    expect(calls.length).toBe(before)
+  })
+
+  it('shows the signed note on a booking that has one', async () => {
+    open({ status: 'picked_up', pickup_note: true }, undefined, { 'GET /admin/bookings/b1/pickup-note': () => new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: { 'Content-Type': 'image/jpeg' } }) } as never)
+    expect(await screen.findByRole('heading', { name: 'Note signed by the renter' })).toBeInTheDocument()
+    expect(await screen.findByAltText('Note signed by the renter')).toBeInTheDocument()
   })
 
   it('refuses a pickup with a fuel level above 100 and keeps what was typed', async () => {
@@ -249,10 +272,11 @@ describe('a booking', () => {
   })
 
   it('shows the API reason when an action is refused and keeps the dialog open', async () => {
-    open({ status: 'confirmed' }, undefined, { 'POST /admin/bookings/b1/pickup': json(409, { error: { code: 'conflict', message: 'The booking is not confirmed.' } }) } as never)
+    open({ status: 'confirmed' }, undefined, { 'PUT /admin/bookings/b1/pickup-note': json(200, { data: detail({ pickup_note: true }) }), 'POST /admin/bookings/b1/pickup': json(409, { error: { code: 'conflict', message: 'The booking is not confirmed.' } }) } as never)
     await userEvent.click(await screen.findByRole('button', { name: 'Record pickup' }))
     await userEvent.type(screen.getByLabelText('Odometer (km)'), '10')
     await userEvent.type(screen.getByLabelText('Fuel level (%)'), '50')
+    await userEvent.upload(screen.getByLabelText(/Note signed by the renter/), new File(['x'], 'note.jpg', { type: 'image/jpeg' }))
     await userEvent.click(screen.getAllByRole('button', { name: 'Record pickup' })[1])
     expect(await screen.findByRole('alert')).toHaveTextContent('The booking is not confirmed.')
     expect(screen.getByLabelText('Odometer (km)')).toHaveValue('10')

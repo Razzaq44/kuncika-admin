@@ -1,12 +1,15 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { getSummary, getTodayFleet, getTodayQueues, getTopCars, getUtilization, type TodayJob } from '../api/queries'
+import { getSummary, getTodayFleet, getTodayQueues, getTopCars, getUtilization } from '../api/queries'
 import { useAuth } from '../auth/AuthContext'
+import { NoticeDialog } from '../components/NoticeDialog'
+import { WorkRow, type Task } from '../components/WorkTile'
 import { formatDate, formatNumber, formatRupiah, monthRange, todayInJakarta } from '../lib/format'
 import { useResource } from '../lib/useResource'
 import { usePage } from '../lib/usePage'
 
-const topCarCount = 5
+const topCarCount = 3
+const shortcutCount = 3
 
 export function TodayPage() {
   usePage('Today')
@@ -24,7 +27,7 @@ export function TodayPage() {
       {can('car.read') && <FleetBlock />}
       {(can('booking.read') || hasReports) && (
         <div className={can('booking.read') && hasReports ? 'today-body' : undefined}>
-          {can('booking.read') && <TasksBlock />}
+          {can('booking.read') && <WorkBlock />}
           {hasReports && (
             <div className={can('booking.read') ? 'stack' : 'today-money'}>
               {can('report.revenue.read') && <RevenueBlock />}
@@ -42,7 +45,7 @@ export function TodayPage() {
   )
 }
 
-function Loading({ label }: { label: string }) {
+export function Loading({ label }: { label: string }) {
   return (
     <div className="panel skeleton" role="status">
       <span className="visually-hidden">{label}</span>
@@ -51,7 +54,7 @@ function Loading({ label }: { label: string }) {
   )
 }
 
-function Failed({ message, reload }: { message: string; reload: () => void }) {
+export function Failed({ message, reload }: { message: string; reload: () => void }) {
   return (
     <div className="panel stack">
       <p role="alert">{message}</p>
@@ -90,81 +93,70 @@ function FleetBlock() {
   )
 }
 
-type Task = TodayJob & { kind: 'pickup' | 'return' }
-
-const kindLabels = { pickup: 'Pickup', return: 'Return' }
-const kindIcons = { pickup: 'M5 12h14M13 6l6 6-6 6', return: 'M19 12H5M11 6l-6 6 6 6' }
-
-function TasksBlock() {
-  const { state, reload } = useResource((signal) => getTodayQueues(signal), [])
-  const [show, setShow] = useState<'all' | Task['kind']>('all')
+function WorkBlock() {
+  const { state, reload } = useResource((signal) => getTodayQueues(signal, shortcutCount, 'today'), [])
+  const [chosen, setChosen] = useState<Task['kind'] | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   if (state.status === 'loading') return <Loading label="Loading the work for today" />
   if (state.status === 'error') return <Failed message={state.error.message} reload={reload} />
   const queues = state.data.data
-  const tasks: Task[] = [...queues.pickups.map((job) => ({ ...job, kind: 'pickup' as const })), ...queues.returns.map((job) => ({ ...job, kind: 'return' as const }))].sort((a, b) => b.days_late - a.days_late)
-  const late = queues.returns_late + queues.pickups.filter((job) => job.days_late > 0).length
+  const late = queues.returns_late + queues.pickups_late
   const total = queues.pickups_total + queues.returns_total
-  const shown = tasks.filter((task) => show === 'all' || task.kind === show)
+  const kind = chosen ?? (queues.pickups_total === 0 && queues.returns_total > 0 ? 'return' : 'pickup')
+  const jobs: Task[] = (kind === 'pickup' ? queues.pickups : queues.returns).slice(0, shortcutCount).map((job) => ({ ...job, kind }))
   const choices = [
-    { value: 'all', label: `All ${total}` },
-    { value: 'pickup', label: `Pickups ${queues.pickups_total}` },
-    { value: 'return', label: `Returns ${queues.returns_total}` },
+    { value: 'pickup', label: `Pickups ${formatNumber(queues.pickups_total)}` },
+    { value: 'return', label: `Returns ${formatNumber(queues.returns_total)}` },
   ] as const
   return (
-    <section className="panel stack tasks" aria-labelledby="tasks-title">
-      <div className="queue-head">
-        <h2 id="tasks-title">Work due today</h2>
+    <section className="panel work-card" aria-labelledby="tasks-title">
+      <div className="work-head">
+        <div className="work-title">
+          <h2 id="tasks-title">Work due today</h2>
+          {total > 0 && (
+            <Link to="/work" className="work-all">
+              See all {formatNumber(total)}
+              <svg className="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </Link>
+          )}
+        </div>
         {late > 0 && (
-          <span className="status status-warning">
-            <svg className="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path d="M12 8v5M12 16h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z" />
-            </svg>
-            {late} late
-          </span>
+          <p className="late-note">
+            <span>
+              <svg className="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 8v5M12 16h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z" />
+              </svg>
+              {late} {late === 1 ? 'job is' : 'jobs are'} late and still open
+            </span>
+            <Link to="/work?tab=late">Update {late === 1 ? 'it' : 'them'}</Link>
+          </p>
         )}
       </div>
-      {total === 0 && (
-        <div className="tasks-empty">
-          <p>Nothing is due today: no car to hand over and none to take back.</p>
-        </div>
-      )}
-      {total > 0 && (
+      {total === 0 ? (
+        <p className="muted">Nothing is due today: no car to hand over and none to take back</p>
+      ) : (
         <>
           <div className="segmented" role="group" aria-label="Show">
             {choices.map((choice) => (
-              <button key={choice.value} type="button" className="btn" aria-pressed={show === choice.value} onClick={() => setShow(choice.value)}>
+              <button key={choice.value} type="button" className="btn" aria-pressed={kind === choice.value} onClick={() => setChosen(choice.value)}>
                 {choice.label}
               </button>
             ))}
           </div>
-          {shown.length === 0 && <p className="muted">{show === 'pickup' ? 'No car waits to be picked up.' : 'No car is due back.'}</p>}
-          <ul className="queue">
-            {shown.map((task) => (
-              <li key={`${task.kind}-${task.id}`}>
-                <Link to={`/bookings/${task.id}`}>
-                  <span className="queue-main">
-                    <span className="job-kind">
-                      <svg className="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                        <path d={kindIcons[task.kind]} />
-                      </svg>
-                      {kindLabels[task.kind]}
-                    </span>
-                    <strong>{task.car}</strong>
-                    <span className="sub">
-                      {task.customer}, {formatDate(task.start_date)} to {formatDate(task.end_date)}
-                      {task.rental_type === 'with_driver' ? ', with driver' : ''}
-                    </span>
-                  </span>
-                  <span className={task.days_late > 0 ? 'status status-warning' : 'status status-neutral'}>
-                    {task.days_late === 0 ? 'Today' : `${task.days_late} ${task.days_late === 1 ? 'day' : 'days'} late`}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          {total > tasks.length && <p className="muted">Showing the {tasks.length} most urgent of {total}. <Link to="/bookings">Open all bookings</Link></p>}
+          {jobs.length === 0 ? (
+            <p className="muted">{kind === 'pickup' ? 'No car waits to be picked up today' : 'No car is due back today'}</p>
+          ) : (
+            <ul className="work-rows">
+              {jobs.map((task) => (
+                <WorkRow key={`${task.kind}-${task.id}`} task={task} onDone={(message) => (setNotice(message), reload())} />
+              ))}
+            </ul>
+          )}
         </>
       )}
+      <NoticeDialog message={notice} onClose={() => setNotice(null)} />
     </section>
   )
 }
@@ -196,7 +188,7 @@ function RevenueBlock() {
       </div>
       {cars.length > 0 && (
         <>
-          <h3>Cars that earned most</h3>
+          <h3 className="block-title">Cars that earned most</h3>
           <ol className="top-cars">
             {cars.map((car) => (
               <li key={car.car_id}>

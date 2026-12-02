@@ -26,6 +26,7 @@ import { StatementsPage } from './views/StatementsPage'
 import { SettingsPage } from './views/SettingsPage'
 import { SettingsIndex, SettingsLayout } from './views/SettingsLayout'
 import { TodayPage } from './views/TodayPage'
+import { WorkPage } from './views/WorkPage'
 
 export function App() {
   useEffect(() => {
@@ -44,6 +45,7 @@ export function App() {
             <Route index element={<TodayPage />} />
             <Route path="profile" element={<ProfilePage />} />
             <Route element={<RequirePermission permission="booking.read" />}>
+              <Route path="work" element={<WorkPage />} />
               <Route path="bookings" element={<BookingsPage />} />
               <Route path="bookings/:id" element={<BookingPage />} />
             </Route>

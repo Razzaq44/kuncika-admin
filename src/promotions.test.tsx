@@ -488,12 +488,12 @@ describe('the banner image', () => {
   it('states the standard size, and shows a live preview of the banner with the typed text on it', async () => {
     withBanner({}, 'https://cdn.example.test/banner.jpg')
     expect(await screen.findByText(/Standard size: 1600 × 500 px \(16:5\)/)).toBeInTheDocument()
-    const preview = screen.getByRole('group', { name: 'Preview of the banner on a wide screen' })
-    expect(within(preview).getByText('Year-end rates')).toBeInTheDocument()
+    const preview = await screen.findByRole('group', { name: 'Preview of the banner on a wide screen' })
+    expect(await within(preview).findByText('Year-end rates')).toBeInTheDocument()
     expect(within(preview).getByText('See SUVs')).toBeInTheDocument()
     expect(within(preview).getByAltText('The current banner image')).toHaveAttribute('src', 'https://cdn.example.test/banner.jpg')
     fireEvent.change(screen.getByLabelText('Headline'), { target: { value: 'Typed headline' } })
-    expect(within(preview).getByText('Typed headline')).toBeInTheDocument()
+    expect(await within(preview).findByText('Typed headline')).toBeInTheDocument()
   })
 
   it('refuses an image that is not 16:5 or not wide enough, naming its size, before sending it', async () => {

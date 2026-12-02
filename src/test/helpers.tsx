@@ -80,6 +80,7 @@ export const detail = (overrides: Record<string, unknown> = {}) => ({
   cancel_reason: null,
   cancelled_by: null,
   cancelled_at: null,
+  pickup_note: false,
   driver: null,
   payments: [{ id: 'p1', order_id: 'RC-ORDER-1', status: 'paid', gross_amount: 700000, refund_amount: 0, payment_type: 'qris', paid_at: '2026-11-30T01:05:00Z', created_at: '2026-11-30T01:01:00Z' }],
   handovers: [],

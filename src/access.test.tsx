@@ -127,7 +127,7 @@ describe('the appearance page', () => {
     asStaff({ 'GET /admin/theme': emptyTheme() }, owner)
     renderApp('/appearance')
     expect(await screen.findByLabelText('Text')).toHaveValue('#1b2737')
-    expect(screen.getByLabelText('Accent')).toHaveValue('#fea92f')
+    expect(screen.getByLabelText('Accent')).toHaveValue('#b45309')
     expect(within(screen.getByRole('list', { name: 'Contrast of each pair' })).getAllByRole('listitem').length).toBeGreaterThanOrEqual(8)
     expect(screen.getByRole('img', { name: /preview of the storefront/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save colors' })).toBeDisabled()
@@ -245,7 +245,7 @@ describe('the appearance page, light and dark apart', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Apply to both' }))
     const light = { primary: (fields().primary as HTMLInputElement).value, accent: (fields().accent as HTMLInputElement).value, background: (fields().background as HTMLInputElement).value }
     expect(light.primary).toBe('#1d6b3a')
-    expect(light.accent).not.toBe('#fea92f')
+    expect(light.accent).not.toBe('#b45309')
     await userEvent.click(screen.getByRole('button', { name: 'Dark' }))
     expect((fields().background as HTMLInputElement).value).not.toBe(light.background)
     expect((fields().primary as HTMLInputElement).value).not.toBe('#1d6b3a')
@@ -271,7 +271,7 @@ describe('the appearance page, light and dark apart', () => {
     await userEvent.type(fields().accent, '#5bc0a8')
     await userEvent.click(screen.getByRole('button', { name: 'Save colors' }))
     expect(await screen.findByText(/Saved\. The storefront and this back office/)).toBeInTheDocument()
-    expect(body?.base.accent).toBe('#fea92f')
+    expect(body?.base.accent).toBe('#b45309')
     expect(body?.base_dark.accent).toBe('#5bc0a8')
   })
 

@@ -21,6 +21,8 @@ export interface paths {
                     category?: components["schemas"]["CarCategory"];
                     transmission?: components["schemas"]["Transmission"];
                     seats_min?: number;
+                    /** @description true lists only the cars a flash sale applies to right now. */
+                    flash_sale?: boolean;
                     /** @description Compared with the daily price after the percentage promotions that apply. */
                     price_max?: number;
                     /** @description Compared with the daily price after the percentage promotions that apply. */
@@ -2052,7 +2054,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Hand the car over (confirmed to picked_up) */
+        /**
+         * Hand the car over (confirmed to picked_up)
+         * @description The photo of the note signed by the renter must be uploaded first with `PUT /admin/bookings/{id}/pickup-note`;
+         *     without it the answer is `400` with the field `signed_note`.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -2085,6 +2091,109 @@ export interface paths {
                 413: components["responses"]["PayloadTooLarge"];
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/bookings/{id}/pickup-note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The photo of the pickup note signed by the renter
+         * @description The photo is private: it has no public URL and is streamed through this endpoint with `Cache-Control: private, no-store`.
+         *     `404 document_missing` when none was uploaded, `503 storage_unavailable` when document storage is not configured.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The image */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/jpeg": string;
+                        "image/png": string;
+                        "image/webp": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        /**
+         * Upload or replace the photo of the pickup note signed by the renter
+         * @description `multipart/form-data` with the field `file`: a JPEG, PNG or WebP of at most 5 MB (the type is detected from the content).
+         *     Only while the booking is confirmed (`409 invalid_state` after the pickup). It is stored in the private bucket
+         *     (`SUPABASE_PRIVATE_BUCKET`), and the previous file is deleted.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The booking with the note attached */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminBookingDetailResponse"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                413: components["responses"]["PayloadTooLarge"];
+                /** @description The file storage did not accept the upload */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Document storage is not configured */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2600,11 +2709,15 @@ export interface paths {
         };
         /**
          * The pickups and returns that need work today
-         * @description Confirmed bookings whose start date is today or earlier (the late ones first) and picked-up bookings whose end date is today or earlier (the most overdue first), at most 20 of each, with the total of each.
+         * @description Confirmed bookings whose start date is today or earlier (the late ones first) and picked-up bookings whose end date is today or earlier (the most overdue first), at most `limit` of each (20 unless asked, up to 100), with the total of each.
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    limit?: number;
+                    /** @description `today` keeps the jobs due today, `late` the overdue ones (the totals follow), `all` both. `pickups_late` and `returns_late` always count every overdue job. */
+                    scope?: "all" | "today" | "late";
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -2620,6 +2733,7 @@ export interface paths {
                         "application/json": components["schemas"]["TodayQueuesResponse"];
                     };
                 };
+                400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
             };
@@ -4368,6 +4482,8 @@ export interface components {
             returns: components["schemas"]["TodayJob"][];
             returns_total: number;
             returns_late: number;
+            /** @description Confirmed bookings whose start date has already passed */
+            pickups_late: number;
         };
         TodayQueuesResponse: {
             data: components["schemas"]["TodayQueues"];
@@ -4850,6 +4966,8 @@ export interface components {
             /** Format: date-time */
             cancelled_at: string | null;
             needs_review: boolean;
+            /** @description Whether the photo of the signed pickup note has been uploaded */
+            pickup_note: boolean;
             car: components["schemas"]["CarBrief"];
             customer: components["schemas"]["CustomerBrief"];
             driver: components["schemas"]["AdminDriver"] | null;

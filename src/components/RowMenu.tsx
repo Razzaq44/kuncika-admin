@@ -7,6 +7,7 @@ const icons = {
   view: "M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
   power: "M18.4 6.6a9 9 0 1 1-12.8 0M12 2v10",
   trash: "M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6",
+  cancel: "M6 6l12 12M18 6L6 18",
 };
 
 export type RowAction = {
