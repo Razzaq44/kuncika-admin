@@ -10,6 +10,7 @@ import { PromotionSwitch } from '../components/PromotionSwitch'
 import { ScopePicker, type Scope } from '../components/ScopePicker'
 import { kindWords, type Kind } from './PromotionsPage'
 import { Switch } from '../components/Switch'
+import { DateTimeField } from '../components/DateRange'
 import { SelectField, TextAreaField } from '../components/Fields'
 import { TextField } from '../components/TextField'
 import { fitsBanner, fromLocalInput, imageSize, phaseOf, toLocalInput } from '../lib/promotion'
@@ -236,8 +237,8 @@ function Editor({ promotion: initial, kind }: { promotion: Promotion | null; kin
             ]}
           />
           <TextField label={draft.discount_type === 'percent' ? 'Discount (%)' : 'Discount (Rp)'} name="discount_value" error={fieldErrors.discount_value || undefined} inputMode="numeric" value={draft.discount_value} onChange={(event) => set('discount_value', event.target.value)} />
-          <TextField label="Starts (optional)" name="starts_at" error={fieldErrors.starts_at || undefined} type="datetime-local" value={draft.starts_at} onChange={(event) => set('starts_at', event.target.value)} />
-          <TextField label={draft.flash_sale ? 'Ends' : 'Ends (optional)'} name="ends_at" error={fieldErrors.ends_at || undefined} type="datetime-local" value={draft.ends_at} onChange={(event) => set('ends_at', event.target.value)} />
+          <DateTimeField label="Starts (optional)" name="starts_at" error={fieldErrors.starts_at || undefined} value={draft.starts_at} defaultTime="00:00" onChange={(value) => set('starts_at', value)} />
+          <DateTimeField label={draft.flash_sale ? 'Ends' : 'Ends (optional)'} name="ends_at" error={fieldErrors.ends_at || undefined} value={draft.ends_at} defaultTime="23:59" onChange={(value) => set('ends_at', value)} />
           <TextField label={draft.flash_sale ? 'Quota (bookings)' : 'Usage limit (optional)'} name="max_redemptions" error={fieldErrors.max_redemptions || undefined} inputMode="numeric" value={draft.max_redemptions} onChange={(event) => set('max_redemptions', event.target.value)} />
           <TextField label="Minimum days (optional)" name="min_days" error={fieldErrors.min_days || undefined} inputMode="numeric" value={draft.min_days} onChange={(event) => set('min_days', event.target.value)} />
           <ScopePicker scope={draft.scope} categories={draft.categories} cars={draft.cars} onScope={(scope) => setDraft({ ...draft, scope })} onCategories={(categories) => setDraft({ ...draft, categories })} onCars={(cars) => setDraft({ ...draft, cars })} />

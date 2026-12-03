@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { Suspense, useEffect, useState, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { listMembers } from '../api/queries'
 import { useAuth } from '../auth/AuthContext'
@@ -117,7 +117,7 @@ export function Shell() {
           </div>
           {wide && <ThemeToggle />}
         </div>
-        <nav className="side-nav" aria-label="Back office">
+        <nav className="side-nav" aria-label="Back office" onClick={(e) => (e.target as Element).closest('a') && setOpen(false)}>
           <Item to="/" icon="home" end>
             Today
           </Item>
@@ -194,7 +194,9 @@ export function Shell() {
       </aside>
       <div className="shell-body">
         <main id="content" className="shell-main">
-          <Outlet />
+          <Suspense fallback={<p className="visually-hidden" role="status">Loading</p>}>
+            <Outlet />
+          </Suspense>
         </main>
         <footer className="shell-foot">
           <p>{copyright}</p>

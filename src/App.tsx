@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { Route, Routes, Navigate } from 'react-router-dom'
 import { getPublicTheme } from './api/queries'
 import { AuthProvider } from './auth/AuthContext'
@@ -7,28 +7,30 @@ import { RequireStaff } from './auth/RequireStaff'
 import { Shell } from './components/Shell'
 import type { Derived } from './lib/palette'
 import { applySiteTheme } from './lib/siteTheme'
-import { AppearancePage } from './views/AppearancePage'
-import { BookingPage } from './views/BookingPage'
-import { BookingsPage } from './views/BookingsPage'
-import { CarPage } from './views/CarPage'
-import { CarsPage } from './views/CarsPage'
 import { LoginPage } from './views/LoginPage'
-import { MemberPage } from './views/MemberPage'
-import { MembersPage } from './views/MembersPage'
 import { NotFoundPage } from './views/NotFoundPage'
-import { PermissionsPage } from './views/PermissionsPage'
-import { DriverPage } from './views/DriverPage'
-import { DriversPage } from './views/DriversPage'
-import { PromotionPage } from './views/PromotionPage'
-import { PromotionsPage } from './views/PromotionsPage'
-import { CommissionPage } from './views/CommissionPage'
-import { ProfilePage } from './views/ProfilePage'
-import { StatementPage } from './views/StatementPage'
-import { StatementsPage } from './views/StatementsPage'
-import { SettingsPage } from './views/SettingsPage'
-import { SettingsIndex, SettingsLayout } from './views/SettingsLayout'
 import { TodayPage } from './views/TodayPage'
-import { WorkPage } from './views/WorkPage'
+
+const AppearancePage = lazy(() => import('./views/AppearancePage').then((m) => ({ default: m.AppearancePage })))
+const BookingPage = lazy(() => import('./views/BookingPage').then((m) => ({ default: m.BookingPage })))
+const BookingsPage = lazy(() => import('./views/BookingsPage').then((m) => ({ default: m.BookingsPage })))
+const CarPage = lazy(() => import('./views/CarPage').then((m) => ({ default: m.CarPage })))
+const CarsPage = lazy(() => import('./views/CarsPage').then((m) => ({ default: m.CarsPage })))
+const CommissionPage = lazy(() => import('./views/CommissionPage').then((m) => ({ default: m.CommissionPage })))
+const DriverPage = lazy(() => import('./views/DriverPage').then((m) => ({ default: m.DriverPage })))
+const DriversPage = lazy(() => import('./views/DriversPage').then((m) => ({ default: m.DriversPage })))
+const MemberPage = lazy(() => import('./views/MemberPage').then((m) => ({ default: m.MemberPage })))
+const MembersPage = lazy(() => import('./views/MembersPage').then((m) => ({ default: m.MembersPage })))
+const PermissionsPage = lazy(() => import('./views/PermissionsPage').then((m) => ({ default: m.PermissionsPage })))
+const ProfilePage = lazy(() => import('./views/ProfilePage').then((m) => ({ default: m.ProfilePage })))
+const PromotionPage = lazy(() => import('./views/PromotionPage').then((m) => ({ default: m.PromotionPage })))
+const PromotionsPage = lazy(() => import('./views/PromotionsPage').then((m) => ({ default: m.PromotionsPage })))
+const SettingsPage = lazy(() => import('./views/SettingsPage').then((m) => ({ default: m.SettingsPage })))
+const SettingsLayout = lazy(() => import('./views/SettingsLayout').then((m) => ({ default: m.SettingsLayout })))
+const SettingsIndex = lazy(() => import('./views/SettingsLayout').then((m) => ({ default: m.SettingsIndex })))
+const StatementPage = lazy(() => import('./views/StatementPage').then((m) => ({ default: m.StatementPage })))
+const StatementsPage = lazy(() => import('./views/StatementsPage').then((m) => ({ default: m.StatementsPage })))
+const WorkPage = lazy(() => import('./views/WorkPage').then((m) => ({ default: m.WorkPage })))
 
 export function App() {
   useEffect(() => {
@@ -40,7 +42,8 @@ export function App() {
 
   return (
     <AuthProvider>
-      <Routes>
+      <Suspense fallback={<p className="visually-hidden" role="status">Loading</p>}>
+        <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route element={<RequireStaff />}>
           <Route element={<Shell />}>
@@ -99,7 +102,8 @@ export function App() {
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Route>
-      </Routes>
+        </Routes>
+      </Suspense>
     </AuthProvider>
   )
 }

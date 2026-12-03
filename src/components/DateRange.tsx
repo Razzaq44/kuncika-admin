@@ -99,3 +99,76 @@ export function DateRangeFields({ startLabel, endLabel, start, end, startError, 
     </>
   )
 }
+
+export function DateTimeField({ label, name, value, error, defaultTime = '00:00', onChange }: { label: string; name: string; value: string; error?: string; defaultTime?: string; onChange: (value: string) => void }) {
+  const box = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useState(false)
+  const [datePart, timePart = ''] = value.split('T')
+  const selected = toDate(datePart)
+  const time = timePart.slice(0, 5)
+
+  useEffect(() => {
+    if (!open) return
+    const outside = (event: Event) => {
+      const target = event.target as Element
+      if (box.current && !box.current.contains(target) && !target.closest?.('.date-wrap')) setOpen(false)
+    }
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [open])
+
+  const openPicker = () => {
+    if (finePointer()) setOpen(true)
+  }
+
+  return (
+    <div className="date-field">
+      <TextField
+        label={label}
+        name={name}
+        type="datetime-local"
+        value={value}
+        error={error}
+        onChange={(event) => onChange(event.target.value)}
+        onClick={(event) => {
+          if (!finePointer()) return
+          event.preventDefault()
+          openPicker()
+        }}
+        onKeyDown={(event) => event.altKey && event.key === 'ArrowDown' && openPicker()}
+      />
+      {open && (
+        <div ref={box} className="datepop" role="dialog" aria-label={label}>
+          <DayPicker
+            mode="single"
+            weekStartsOn={1}
+            defaultMonth={selected ?? new Date()}
+            selected={selected}
+            onSelect={(date) => {
+              if (!date) return
+              onChange(`${toIso(date)}T${time || defaultTime}`)
+            }}
+          />
+          <div className="datepop-foot actions">
+            <TextField
+              label="Time"
+              type="time"
+              value={time || defaultTime}
+              onChange={(event) => onChange(`${datePart || toIso(new Date())}T${event.target.value || defaultTime}`)}
+            />
+            <button type="button" className="btn btn-primary" onClick={() => setOpen(false)}>
+              Done
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

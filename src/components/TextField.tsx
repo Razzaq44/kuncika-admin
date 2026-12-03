@@ -11,7 +11,7 @@ export function TextField({ label, error, hint, hideLabel, action, ...rest }: Pr
       <label htmlFor={id} className={hideLabel ? 'visually-hidden' : undefined}>
         {label}
       </label>
-      {rest.type === 'date' ? (
+      {rest.type === 'date' || rest.type === 'datetime-local' ? (
         <div className="date-wrap">
           <input id={id} className="input" aria-invalid={error ? true : undefined} aria-describedby={[error ? errorId : null, hint ? hintId : null].filter(Boolean).join(' ') || undefined} {...rest} />
           <svg className="icon date-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">

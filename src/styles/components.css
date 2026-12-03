@@ -1228,6 +1228,10 @@
   font-weight: 600;
 }
 
+.date-field {
+  position: relative;
+}
+
 .date-wrap {
   position: relative;
 }
