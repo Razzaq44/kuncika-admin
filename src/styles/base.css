@@ -6,6 +6,7 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  overflow-x: clip;
 }
 
 body {
@@ -84,5 +85,15 @@ h1[tabindex='-1']:focus {
 @supports (corner-shape: squircle) {
   * {
     corner-shape: squircle;
+  }
+}
+
+@media (max-width: 899px) {
+  * {
+    scrollbar-width: none;
+  }
+
+  *::-webkit-scrollbar {
+    display: none;
   }
 }
