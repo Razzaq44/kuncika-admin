@@ -29,6 +29,8 @@ export const permissionLabels: Record<string, string> = {
   'permission.manage': 'What each role may do',
   'commission.read': 'View commission',
   'commission.bill': 'Issue commission statements',
+  'member.read': 'View member applications and their documents',
+  'member.review': 'Approve, reject and revoke members',
 }
 
 export function isStaff(role: string): boolean {

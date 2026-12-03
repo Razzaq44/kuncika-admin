@@ -239,3 +239,11 @@ In the dark theme a card is `#203538` on the `#081215` page, a dark teal (1.47:1
 ## Brand color in the dark theme
 
 The dark brand fill is `#4a90d9` with `#08121f` text on it (5.6:1), not the light theme's `#002e59`, which was 1.06:1 against a card and so vanished on selected days, the current step and the hero band. The new fill is 3.9:1 against a card and 5.7:1 against the page; `brand-text` stays `#8ec2fc` for links and chips.
+
+## Members and the deposit (2026-12-03)
+
+- Members is a list like Drivers (search, status filter, per page) and a detail page like a booking: "Next step" first, with the one forward action as the primary button and Reject or Revoke as the danger button (V-01, I-04).
+- Every decision opens a dialog that says what happens, including whether an email goes out (I-11). Reject and revoke need a written reason.
+- Documents are shown as photos in a grid (`.member-docs`, columns from 220px), each with "Open full size", because the numbers on a KTP must be readable.
+- At pickup a non-member's deposit is one tick box, not a typed amount: the figure is a setting. At return the amount given back starts at the full deposit; a reason field appears only when part is kept.
+- Photo pickers and "Open full size" (`.doc-pick`) sit at the right end under their photo, on driver, pickup note and member screens (P-07).

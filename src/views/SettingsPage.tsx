@@ -35,6 +35,7 @@ const settingLabels: Record<string, string> = {
   'booking.max_rental_days': 'Longest rental (days)',
   'booking.hold_minutes': 'Payment hold (minutes)',
   'booking.code_prefix': 'Booking code prefix',
+  'booking.member_deposit': 'Deposit for non-members (Rp)',
   'refund.full_min_days_before': 'Full refund from (days before pickup)',
   'refund.full_percent': 'Full refund (%)',
   'refund.partial_percent': 'Partial refund (%)',

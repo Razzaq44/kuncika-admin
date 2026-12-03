@@ -2254,7 +2254,7 @@
 }
 
 .doc-pick {
-  justify-self: start;
+  justify-self: end;
   cursor: pointer;
 }
 
@@ -2500,4 +2500,10 @@
 .table td .btn {
   position: relative;
   z-index: 1;
+}
+
+.member-docs {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
 }

@@ -142,6 +142,8 @@ function Detail({ booking, refresh }: { booking: AdminBookingDetail; refresh: ()
             <dd>{booking.customer.email}</dd>
             <dt>Phone</dt>
             <dd>{booking.customer.phone ?? <span className="muted">Not given</span>}</dd>
+            <dt>Membership</dt>
+            <dd>{booking.member ? 'Member' : 'Not a member'}</dd>
           </dl>
         </section>
 
@@ -207,6 +209,12 @@ function Detail({ booking, refresh }: { booking: AdminBookingDetail; refresh: ()
                   <span>
                     {formatNumber(handover.odometer_km)} km, fuel {handover.fuel_level}%
                   </span>
+                  {handover.deposit_amount != null && handover.deposit_amount + (handover.kind === 'return' ? 1 : 0) > 0 && (
+                    <span>
+                      Deposit {handover.kind === 'pickup' ? 'received' : 'given back'}: {formatRupiah(handover.deposit_amount)}
+                      {handover.deposit_note && `. Kept: ${handover.deposit_note}`}
+                    </span>
+                  )}
                   <span className="muted">{formatDateTime(handover.handled_at)}</span>
                   {handover.notes && <span>{handover.notes}</span>}
                 </li>
@@ -253,7 +261,7 @@ function nextStep(booking: AdminBookingDetail, paid: number): string {
     case 'held':
       return 'Waiting for the customer to pay. The car is held and is released when the hold runs out.'
     case 'confirmed':
-      return `${paid > 0 ? `Paid ${formatRupiah(paid)}. ` : ''}Hand the car over on ${formatDate(booking.start_date)}.`
+      return `${paid > 0 ? `Paid ${formatRupiah(paid)}. ` : ''}Hand the car over on ${formatDate(booking.start_date)}.${booking.deposit_due > 0 ? ` Not a member: collect a deposit of ${formatRupiah(booking.deposit_due)} at pickup.` : ''}`
     case 'picked_up':
       return `The car is with the customer until ${formatDate(booking.end_date)}. Record the return when it is back.`
     case 'returned':

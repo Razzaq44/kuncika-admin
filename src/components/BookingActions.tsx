@@ -25,7 +25,7 @@ function whole(text: string, label: string, min: number, max: number): number {
   return number
 }
 
-function ActionForm({ title, submitLabel, danger = false, closeLabel = 'Close', onClose, onSubmit, children }: FormProps) {
+export function ActionForm({ title, submitLabel, danger = false, closeLabel = 'Close', onClose, onSubmit, children }: FormProps) {
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
 
@@ -68,6 +68,7 @@ export function PickupDialog({ booking, onDone, onClose }: Props) {
   const [fuel, setFuel] = useState('')
   const [notes, setNotes] = useState('')
   const [note, setNote] = useState<File | null>(null)
+  const [received, setReceived] = useState(false)
   return (
     <ActionForm
       title={`Record the pickup of ${booking.code}`}
@@ -75,15 +76,25 @@ export function PickupDialog({ booking, onDone, onClose }: Props) {
       onClose={onClose}
       onSubmit={async () => {
         const body = { odometer_km: whole(odometer, 'The odometer reading', 0, 2000000), fuel_level: whole(fuel, 'The fuel level', 0, 100), notes: notes.trim() || undefined }
+        if (booking.deposit_due > 0 && !received) throw invalid(`Take the deposit of ${formatRupiah(booking.deposit_due)} and tick the box before recording the pickup.`)
         if (!note) throw invalid('Add the photo of the note signed by the renter.')
         await uploadPickupNote(booking.id, note)
-        await recordPickup(booking.id, body)
+        await recordPickup(booking.id, booking.deposit_due > 0 ? { ...body, deposit_amount: booking.deposit_due } : body)
         onDone('Pickup recorded. The booking is now picked up.')
       }}
     >
       <TextField label="Odometer (km)" inputMode="numeric" value={odometer} onChange={(event) => setOdometer(event.target.value)} />
       <TextField label="Fuel level (%)" inputMode="numeric" hint="0 is empty, 100 is full." value={fuel} onChange={(event) => setFuel(event.target.value)} />
       <TextAreaField label="Notes (optional)" value={notes} maxLength={1000} onChange={(event) => setNotes(event.target.value)} />
+      {booking.deposit_due > 0 && (
+        <div className="stack-small">
+          <p className="consequence">Not a member: collect a deposit of {formatRupiah(booking.deposit_due)}.</p>
+          <label className="choice">
+            <input type="checkbox" checked={received} onChange={(event) => setReceived(event.target.checked)} />
+            I have received the deposit
+          </label>
+        </div>
+      )}
       <PickupNotePicker picked={note} onPick={setNote} />
     </ActionForm>
   )
@@ -95,6 +106,10 @@ export function ReturnDialog({ booking, onDone, onClose }: Props) {
   const [fuel, setFuel] = useState('')
   const [lateDays, setLateDays] = useState('0')
   const [notes, setNotes] = useState('')
+  const deposit = pickup?.deposit_amount ?? 0
+  const [givenBack, setGivenBack] = useState(String(deposit))
+  const [depositNote, setDepositNote] = useState('')
+  const kept = /^\d+$/.test(givenBack.trim()) ? Math.max(0, deposit - Number(givenBack)) : 0
   const days = /^\d+$/.test(lateDays.trim()) ? Math.min(Number(lateDays), 365) : 0
   const lateFee = Math.floor(days * 1.5 * (booking.daily_rate + booking.driver_daily_fee))
   return (
@@ -105,7 +120,11 @@ export function ReturnDialog({ booking, onDone, onClose }: Props) {
       onSubmit={async () => {
         const reading = whole(odometer, 'The odometer reading', pickup?.odometer_km ?? 0, 2000000)
         const body = { odometer_km: reading, fuel_level: whole(fuel, 'The fuel level', 0, 100), late_days: whole(lateDays, 'The late days', 0, 365), notes: notes.trim() || undefined }
-        await recordReturn(booking.id, body)
+        if (deposit > 0) {
+          const returned = whole(givenBack, 'The deposit given back', 0, deposit)
+          if (returned < deposit && !depositNote.trim()) throw invalid('Write why part of the deposit is kept.')
+          await recordReturn(booking.id, { ...body, deposit_returned: returned, deposit_note: returned < deposit ? depositNote.trim() : undefined })
+        } else await recordReturn(booking.id, body)
         onDone(body.late_days > 0 ? `Return recorded. Late fee ${formatRupiah(lateFee)}, paid on the spot.` : 'Return recorded. The booking is now returned.')
       }}
     >
@@ -113,6 +132,12 @@ export function ReturnDialog({ booking, onDone, onClose }: Props) {
       <TextField label="Fuel level (%)" inputMode="numeric" hint={pickup ? `At pickup: ${pickup.fuel_level}%.` : '0 is empty, 100 is full.'} value={fuel} onChange={(event) => setFuel(event.target.value)} />
       <TextField label="Days late" inputMode="numeric" hint="Each late day costs 1.5 times the daily rate (with the driver fee)." value={lateDays} onChange={(event) => setLateDays(event.target.value)} />
       <p className="consequence">{days > 0 ? `Late fee: ${formatRupiah(lateFee)}, paid on the spot.` : 'No late fee.'}</p>
+      {deposit > 0 && (
+        <>
+          <TextField label="Deposit given back (Rp)" inputMode="numeric" hint={`Received at pickup: ${formatRupiah(deposit)}.`} value={givenBack} onChange={(event) => setGivenBack(event.target.value)} />
+          {kept > 0 && <TextAreaField label={`Why ${formatRupiah(kept)} is kept`} value={depositNote} maxLength={500} onChange={(event) => setDepositNote(event.target.value)} />}
+        </>
+      )}
       <TextAreaField label="Notes (optional)" value={notes} maxLength={1000} onChange={(event) => setNotes(event.target.value)} />
     </ActionForm>
   )

@@ -13,6 +13,8 @@ import { BookingsPage } from './views/BookingsPage'
 import { CarPage } from './views/CarPage'
 import { CarsPage } from './views/CarsPage'
 import { LoginPage } from './views/LoginPage'
+import { MemberPage } from './views/MemberPage'
+import { MembersPage } from './views/MembersPage'
 import { NotFoundPage } from './views/NotFoundPage'
 import { PermissionsPage } from './views/PermissionsPage'
 import { DriverPage } from './views/DriverPage'
@@ -58,6 +60,10 @@ export function App() {
               <Route path="drivers" element={<DriversPage />} />
               <Route path="drivers/new" element={<DriverPage />} />
               <Route path="drivers/:id" element={<DriverPage />} />
+            </Route>
+            <Route element={<RequirePermission permission="member.read" />}>
+              <Route path="members" element={<MembersPage />} />
+              <Route path="members/:id" element={<MemberPage />} />
             </Route>
             <Route element={<RequirePermission permission="commission.read" />}>
               <Route path="commission" element={<StatementsPage />} />

@@ -23,6 +23,8 @@ export interface paths {
                     seats_min?: number;
                     /** @description true lists only the cars a flash sale applies to right now. */
                     flash_sale?: boolean;
+                    /** @description true lists only the cars any running promotion (without a code) applies to, flash sales included. */
+                    on_promo?: boolean;
                     /** @description Compared with the daily price after the percentage promotions that apply. */
                     price_max?: number;
                     /** @description Compared with the daily price after the percentage promotions that apply. */
@@ -2500,7 +2502,8 @@ export interface paths {
          * The business profile the storefront shows
          * @description Public. The business name, address, phone and contact email the partner entered under General in the back office
          *     (the settings `general.partner_name`, `general.address`, `general.phone` and `general.email`). A field the partner
-         *     left empty is null; the storefront then falls back to the product name.
+         *     left empty is null; the storefront then falls back to the product name. `member_deposit` is the setting
+         *     `booking.member_deposit`.
          */
         get: {
             parameters: {
@@ -4103,6 +4106,417 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/membership": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in customer's membership application
+         * @description A customer who never applied gets an empty application with status `draft`. `deposit_amount` is the
+         *     deposit a self-drive renter who is not a member leaves at pickup.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The membership */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyMembershipResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        /**
+         * Save the applicant's details
+         * @description Only while the status is `draft`, `rejected` or `revoked` (`409 invalid_state` otherwise).
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MembershipDetailsRequest"];
+                };
+            };
+            responses: {
+                /** @description The membership */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyMembershipResponse"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/membership/documents/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "ktp" | "kk" | "sim" | "selfie" | "residence" | "job";
+            };
+            cookie?: never;
+        };
+        /** The customer's own uploaded document */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    kind: "ktp" | "kk" | "sim" | "selfie" | "residence" | "job";
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The image */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/jpeg": string;
+                        "image/png": string;
+                        "image/webp": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        /**
+         * Upload or replace one document
+         * @description `multipart/form-data` with the field `file`: a JPEG, PNG or WebP of at most 5 MB, stored privately.
+         *     Only while the application can still be edited.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    kind: "ktp" | "kk" | "sim" | "selfie" | "residence" | "job";
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The membership */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyMembershipResponse"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                413: components["responses"]["PayloadTooLarge"];
+                429: components["responses"]["TooManyRequests"];
+                /** @description The file storage did not accept the upload */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Document storage is not configured */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/membership/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send the application for review
+         * @description Needs a verified email, the details and the KTP, KK, SIM, selfie and job documents, plus the residence
+         *     document when the domicile address differs from the KTP address.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The membership */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyMembershipResponse"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Membership applications, newest first
+         * @description Applications that were never submitted are left out.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    status?: "submitted" | "survey" | "verification" | "active" | "rejected" | "revoked";
+                    /** @description Name, email or phone */
+                    q?: string;
+                    page?: components["parameters"]["Page"];
+                    per_page?: components["parameters"]["PerPage"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The applications */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MembershipListResponse"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/members/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** One application with its history */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The application */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminMembershipResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/members/{id}/documents/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+                kind: "ktp" | "kk" | "sim" | "selfie" | "residence" | "job";
+            };
+            cookie?: never;
+        };
+        /** One document of an application */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                    kind: "ktp" | "kk" | "sim" | "selfie" | "residence" | "job";
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The image */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/jpeg": string;
+                        "image/png": string;
+                        "image/webp": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/members/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move an application to its next status
+         * @description `survey` (submitted to survey), `verification` (survey to verification), `approve` (verification to active),
+         *     `reject` (submitted, survey or verification to rejected) and `revoke` (active to revoked). `reject` and
+         *     `revoke` need a note. The applicant is emailed on `survey`, `approve` and `reject`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MembershipDecisionRequest"];
+                };
+            };
+            responses: {
+                /** @description The application */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminMembershipResponse"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4941,6 +5355,13 @@ export interface components {
             handled_by: string | null;
             /** Format: date-time */
             handled_at: string;
+            /**
+             * Format: int64
+             * @description Received (pickup) or given back (return)
+             */
+            deposit_amount: number | null;
+            /** @description Why part of the deposit was kept */
+            deposit_note: string | null;
         };
         AdminEvent: {
             from_status: string | null;
@@ -4968,6 +5389,13 @@ export interface components {
             needs_review: boolean;
             /** @description Whether the photo of the signed pickup note has been uploaded */
             pickup_note: boolean;
+            /** @description Whether the customer is an active member */
+            member: boolean;
+            /**
+             * Format: int64
+             * @description Deposit to take at pickup; 0 for a member or a rental with a driver
+             */
+            deposit_due: number;
             car: components["schemas"]["CarBrief"];
             customer: components["schemas"]["CustomerBrief"];
             driver: components["schemas"]["AdminDriver"] | null;
@@ -4982,6 +5410,11 @@ export interface components {
             odometer_km: number;
             fuel_level: number;
             notes?: string;
+            /**
+             * Format: int64
+             * @description Deposit received in rupiah; required, at least deposit_due, when deposit_due is above 0
+             */
+            deposit_amount?: number;
         };
         ReturnRequest: {
             odometer_km: number;
@@ -4989,6 +5422,13 @@ export interface components {
             notes?: string;
             /** @default 0 */
             late_days: number;
+            /**
+             * Format: int64
+             * @description Required when a deposit was received (0 if none goes back); may not exceed it
+             */
+            deposit_returned?: number;
+            /** @description Required when less than the received deposit is given back */
+            deposit_note?: string;
         };
         ReturnResult: components["schemas"]["Booking"] & {
             /** Format: int64 */
@@ -5081,9 +5521,85 @@ export interface components {
             address: string | null;
             phone: string | null;
             email: string | null;
+            member_deposit: number;
         };
         BusinessResponse: {
             data: components["schemas"]["BusinessProfile"];
+        };
+        /** @enum {string} */
+        MembershipStatus: "draft" | "submitted" | "survey" | "verification" | "active" | "rejected" | "revoked";
+        Membership: {
+            status: components["schemas"]["MembershipStatus"];
+            nik: string | null;
+            kk_number: string | null;
+            ktp_address: string | null;
+            domicile_address: string | null;
+            phone: string | null;
+            /** @description Why it was rejected or revoked */
+            reason: string | null;
+            /** Format: date-time */
+            submitted_at: string | null;
+            /** Format: date-time */
+            decided_at: string | null;
+            /** @description Which documents have been uploaded */
+            documents: {
+                ktp: boolean;
+                kk: boolean;
+                sim: boolean;
+                selfie: boolean;
+                residence: boolean;
+                job: boolean;
+            };
+            residence_required: boolean;
+            events: {
+                status: components["schemas"]["MembershipStatus"];
+                note: string | null;
+                /** Format: date-time */
+                created_at: string;
+            }[];
+        };
+        MyMembershipResponse: {
+            data: components["schemas"]["Membership"] & {
+                /** Format: int64 */
+                deposit_amount: number;
+            };
+        };
+        Applicant: {
+            /** Format: uuid */
+            id: string;
+            full_name: string;
+            email: string;
+        };
+        AdminMembershipResponse: {
+            data: components["schemas"]["Membership"] & {
+                /** Format: uuid */
+                id: string;
+                applicant: components["schemas"]["Applicant"];
+            };
+        };
+        MembershipListResponse: {
+            data: {
+                /** Format: uuid */
+                id: string;
+                status: components["schemas"]["MembershipStatus"];
+                applicant: components["schemas"]["Applicant"];
+                phone: string | null;
+                /** Format: date-time */
+                submitted_at: string | null;
+            }[];
+            meta: components["schemas"]["Meta"];
+        };
+        MembershipDetailsRequest: {
+            nik: string;
+            kk_number: string;
+            ktp_address: string;
+            domicile_address: string;
+            phone: string;
+        };
+        MembershipDecisionRequest: {
+            /** @enum {string} */
+            action: "survey" | "verification" | "approve" | "reject" | "revoke";
+            note?: string;
         };
         CommissionRate: {
             /** @example qris */

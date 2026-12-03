@@ -17,6 +17,7 @@ const icons = {
   receipt: 'M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 8h6M9 12h6',
   check: 'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2zM9 14l2 2 4-4',
   ticket: 'M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 0 0-6V6H3v3zM13 6v12',
+  card: 'M3 5h18v14H3zM9 12.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM6 16c.5-2 5.5-2 6 0M14 10h4M14 14h4',
 }
 
 function Icon({ name }: { name: keyof typeof icons }) {
@@ -111,6 +112,11 @@ export function Shell() {
           {can('driver.read') && (
             <Item to="/drivers" icon="user">
               Drivers
+            </Item>
+          )}
+          {can('member.read') && (
+            <Item to="/members" icon="card">
+              Members
             </Item>
           )}
           {can('promotion.manage') && (

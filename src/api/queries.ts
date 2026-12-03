@@ -229,3 +229,20 @@ export const uploadPickupNote = (id: string, file: File) =>
   )
 
 export const getPickupNote = (id: string, signal?: AbortSignal) => unwrap(api.GET('/admin/bookings/{id}/pickup-note', { params: { path: { id } }, parseAs: 'blob', signal }))
+
+export type MemberListItem = Schemas['MembershipListResponse']['data'][number]
+
+export type Member = Schemas['AdminMembershipResponse']['data']
+
+export type MemberStatusName = Schemas['MembershipStatus']
+
+export type MemberDocumentKind = keyof Member['documents']
+
+export const listMembers = (query: { status?: Exclude<MemberStatusName, 'draft'>; q?: string; page?: number; per_page?: number }, signal?: AbortSignal) => unwrap(api.GET('/admin/members', { params: { query }, signal }))
+
+export const getMember = (id: string, signal?: AbortSignal) => unwrap(api.GET('/admin/members/{id}', { params: { path: { id } }, signal }))
+
+export const getMemberDocument = (id: string, kind: MemberDocumentKind, signal?: AbortSignal) =>
+  unwrap(api.GET('/admin/members/{id}/documents/{kind}', { params: { path: { id, kind } }, parseAs: 'blob', signal }))
+
+export const decideMember = (id: string, body: Schemas['MembershipDecisionRequest']) => unwrap(api.POST('/admin/members/{id}/status', { params: { path: { id } }, body }))
