@@ -1,11 +1,13 @@
 import { useState, type ReactNode } from 'react'
 import { ApiError, asApiError } from '../api/errors'
-import { cancelBooking, completeBooking, recordPickup, recordRefund, recordReturn, uploadPickupNote, type AdminBookingDetail } from '../api/queries'
+import { cancelBooking, completeBooking, listDrivers, reassignDriver, recordPickup, recordRefund, recordReturn, uploadPickupNote, type AdminBookingDetail } from '../api/queries'
 import { formatNumber, formatRupiah } from '../lib/format'
+import { useResource } from '../lib/useResource'
+import { Alert } from './Alert'
 import { ErrorDialog } from './ErrorDialog'
 import { Button } from './Button'
 import { Dialog } from './Dialog'
-import { TextAreaField } from './Fields'
+import { SelectField, TextAreaField } from './Fields'
 import { PickupNotePicker } from './PickupNote'
 import { TextField } from './TextField'
 
@@ -207,6 +209,42 @@ export function RefundDialog({ booking, onDone, onClose }: Props) {
       <p>A payment arrived for a booking that is no longer active. Record the amount you sent back to the customer; the payment is marked refunded.</p>
       <TextField label="Refund amount (Rp)" inputMode="numeric" hint={`At most ${formatRupiah(paid)}, what is still held.`} value={amount} onChange={(event) => setAmount(event.target.value)} />
       <TextAreaField label="Note (optional)" value={note} maxLength={500} onChange={(event) => setNote(event.target.value)} />
+    </ActionForm>
+  )
+}
+
+export function ReassignDriverDialog({ booking, onDone, onClose }: Props) {
+  const { state } = useResource((signal) => listDrivers({ status: 'active', per_page: 100 }, signal), [])
+  const [driverId, setDriverId] = useState(booking.driver?.id ?? '')
+  const drivers = state.status === 'ready' ? state.data.data.filter((driver) => driver.complete) : []
+  const selected = driverId || drivers[0]?.id || ''
+
+  return (
+    <ActionForm
+      title={`Change the driver of ${booking.code}`}
+      submitLabel="Change driver"
+      onClose={onClose}
+      onSubmit={async () => {
+        if (!selected) throw invalid('Choose a driver first.')
+        await reassignDriver(booking.id, selected)
+        const chosen = drivers.find((driver) => driver.id === selected)
+        onDone(chosen ? `Driver changed to ${chosen.full_name}.` : 'Driver changed.')
+      }}
+    >
+      {state.status === 'loading' && <p role="status">Loading drivers</p>}
+      {state.status === 'error' && <Alert kind="error">{state.error.message}</Alert>}
+      {state.status === 'ready' && drivers.length === 0 && <p>No active driver with complete details is available.</p>}
+      {state.status === 'ready' && drivers.length > 0 && (
+        <SelectField
+          label="Driver"
+          value={selected}
+          onChange={(event) => setDriverId(event.target.value)}
+          options={drivers.map((driver) => ({
+            value: driver.id,
+            label: `${driver.full_name} (${driver.phone})${driver.id === booking.driver?.id ? ' — current' : ''}`,
+          }))}
+        />
+      )}
     </ActionForm>
   )
 }

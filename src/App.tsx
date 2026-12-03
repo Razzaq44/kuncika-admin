@@ -25,6 +25,12 @@ const PermissionsPage = lazy(() => import('./views/PermissionsPage').then((m) =>
 const ProfilePage = lazy(() => import('./views/ProfilePage').then((m) => ({ default: m.ProfilePage })))
 const PromotionPage = lazy(() => import('./views/PromotionPage').then((m) => ({ default: m.PromotionPage })))
 const PromotionsPage = lazy(() => import('./views/PromotionsPage').then((m) => ({ default: m.PromotionsPage })))
+const ReportsLayout = lazy(() => import('./views/ReportsLayout').then((m) => ({ default: m.ReportsLayout })))
+const ReportsIndex = lazy(() => import('./views/ReportsLayout').then((m) => ({ default: m.ReportsIndex })))
+const SalesReportPage = lazy(() => import('./views/ReportsPage').then((m) => ({ default: m.SalesReportPage })))
+const DailyReportPage = lazy(() => import('./views/ReportsPage').then((m) => ({ default: m.DailyReportPage })))
+const CarsReportPage = lazy(() => import('./views/ReportsPage').then((m) => ({ default: m.CarsReportPage })))
+const SettlementReportPage = lazy(() => import('./views/ReportsPage').then((m) => ({ default: m.SettlementReportPage })))
 const SettingsPage = lazy(() => import('./views/SettingsPage').then((m) => ({ default: m.SettingsPage })))
 const SettingsLayout = lazy(() => import('./views/SettingsLayout').then((m) => ({ default: m.SettingsLayout })))
 const SettingsIndex = lazy(() => import('./views/SettingsLayout').then((m) => ({ default: m.SettingsIndex })))
@@ -49,6 +55,19 @@ export function App() {
           <Route element={<Shell />}>
             <Route index element={<TodayPage />} />
             <Route path="profile" element={<ProfilePage />} />
+            <Route path="reports" element={<ReportsLayout />}>
+              <Route index element={<ReportsIndex />} />
+              <Route element={<RequirePermission permission="report.revenue.read" />}>
+                <Route path="sales" element={<SalesReportPage />} />
+                <Route path="daily" element={<DailyReportPage />} />
+              </Route>
+              <Route element={<RequirePermission permission="report.fleet.read" />}>
+                <Route path="cars" element={<CarsReportPage />} />
+              </Route>
+              <Route element={<RequirePermission permission="commission.read" />}>
+                <Route path="settlement" element={<SettlementReportPage />} />
+              </Route>
+            </Route>
             <Route element={<RequirePermission permission="booking.read" />}>
               <Route path="work" element={<WorkPage />} />
               <Route path="bookings" element={<BookingsPage />} />

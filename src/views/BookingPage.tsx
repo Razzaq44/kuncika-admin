@@ -5,14 +5,14 @@ import { useAuth } from '../auth/AuthContext'
 import { Alert } from '../components/Alert'
 import { NoticeDialog } from '../components/NoticeDialog'
 import { PickupNoteView } from '../components/PickupNote'
-import { CancelDialog, CompleteDialog, paidAmount, PickupDialog, RefundDialog, ReturnDialog } from '../components/BookingActions'
+import { CancelDialog, CompleteDialog, paidAmount, PickupDialog, ReassignDriverDialog, RefundDialog, ReturnDialog } from '../components/BookingActions'
 import { ReviewLabel, StatusLabel } from '../components/StatusLabel'
 import { formatDate, formatDateTime, formatDays, formatNumber, formatRupiah } from '../lib/format'
 import { bookingStatusLabels, paymentStatusLabels, rentalTypeLabels } from '../lib/status'
 import { useResource } from '../lib/useResource'
 import { usePage } from '../lib/usePage'
 
-type Action = 'pickup' | 'return' | 'complete' | 'cancel' | 'refund'
+type Action = 'pickup' | 'return' | 'complete' | 'cancel' | 'refund' | 'driver'
 
 export function BookingPage() {
   const { id = '' } = useParams()
@@ -74,6 +74,11 @@ function Detail({ booking, refresh }: { booking: AdminBookingDetail; refresh: ()
           {open && can('booking.cancel') && (
             <button type="button" className="btn btn-danger" onClick={() => setAction('cancel')}>
               Cancel booking
+            </button>
+          )}
+          {booking.rental_type === 'with_driver' && (open || booking.status === 'picked_up') && can('booking.reassign_driver') && (
+            <button type="button" className="btn" onClick={() => setAction('driver')}>
+              Change driver
             </button>
           )}
           {booking.status === 'confirmed' && can('booking.pickup') && (
@@ -252,6 +257,7 @@ function Detail({ booking, refresh }: { booking: AdminBookingDetail; refresh: ()
       {action === 'complete' && <CompleteDialog {...dialogProps} />}
       {action === 'cancel' && <CancelDialog {...dialogProps} />}
       {action === 'refund' && <RefundDialog {...dialogProps} />}
+      {action === 'driver' && <ReassignDriverDialog {...dialogProps} />}
     </div>
   )
 }

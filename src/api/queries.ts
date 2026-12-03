@@ -36,6 +36,8 @@ export const cancelBooking = (id: string, body: Schemas['AdminCancelRequest']) =
 
 export const recordRefund = (id: string, body: Schemas['RecordRefundRequest']) => unwrap(api.POST('/admin/bookings/{id}/refund', { params: { path: { id } }, body }))
 
+export const reassignDriver = (id: string, driverId: string) => unwrap(api.PATCH('/admin/bookings/{id}/driver', { params: { path: { id } }, body: { driver_id: driverId } }))
+
 export const getSettings = (signal?: AbortSignal) => unwrap(api.GET('/settings', { signal }))
 
 export const updateSettings = (values: Record<string, number | string>) => unwrap(api.PUT('/settings', { body: { values } }))
@@ -101,7 +103,12 @@ export const getTodayQueues = (signal?: AbortSignal, limit?: number, scope?: 'al
 
 export const getSummary = (from: string, to: string, signal?: AbortSignal) => unwrap(api.GET('/reports/summary', { params: { query: { from, to } }, signal }))
 
+export const getRevenue = (from: string, to: string, groupBy: 'day' | 'week' | 'month' = 'day', signal?: AbortSignal) =>
+  unwrap(api.GET('/reports/revenue', { params: { query: { from, to, group_by: groupBy } }, signal }))
+
 export const getTopCars = (from: string, to: string, limit: number, signal?: AbortSignal) => unwrap(api.GET('/reports/top-cars', { params: { query: { from, to, limit } }, signal }))
+
+export const getRentalType = (from: string, to: string, signal?: AbortSignal) => unwrap(api.GET('/reports/rental-type', { params: { query: { from, to } }, signal }))
 
 export const getUtilization = (from: string, to: string, signal?: AbortSignal) => unwrap(api.GET('/reports/utilization', { params: { query: { from, to } }, signal }))
 
@@ -200,6 +207,9 @@ export type Statement = Schemas['Statement']
 export type StatementStatus = 'issued' | 'paid' | 'void'
 
 export const getCommissionSummary = (from: string, to: string, signal?: AbortSignal) => unwrap(api.GET('/commission/summary', { params: { query: { from, to } }, signal }))
+
+export const getCommissionEntries = (from: string, to: string, page = 1, perPage = 50, signal?: AbortSignal) =>
+  unwrap(api.GET('/commission/entries', { params: { query: { from, to, page, per_page: perPage } }, signal }))
 
 export const getStatementPreview = (periodEnd: string, signal?: AbortSignal) => unwrap(api.GET('/commission/statements/preview', { params: { query: { period_end: periodEnd } }, signal }))
 

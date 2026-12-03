@@ -311,6 +311,29 @@ describe('a booking', () => {
     expect(await screen.findByText('This booking is complete. Nothing more to do.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Record|Complete|Cancel/ })).not.toBeInTheDocument()
   })
+
+  it('changes the driver of a with-driver booking', async () => {
+    let body: unknown
+    open(
+      { status: 'confirmed', rental_type: 'with_driver', driver: { id: 'd1', full_name: 'Pak Joko', phone: '081234567801' } },
+      ['booking.read', 'booking.reassign_driver'],
+      {
+        'GET /admin/drivers': list([
+          { id: 'd1', full_name: 'Pak Joko', phone: '081234567801', complete: true, status: 'active' },
+          { id: 'd2', full_name: 'Pak Dedi', phone: '081234567802', complete: true, status: 'active' },
+          { id: 'd3', full_name: 'Andi Wijaya', phone: '081122223333', complete: false, status: 'active' },
+        ]),
+        'PATCH /admin/bookings/b1/driver': async (request: Request) => ((body = await request.json()), json(200, { data: listItem() })),
+      } as never,
+    )
+    await userEvent.click(await screen.findByRole('button', { name: 'Change driver' }))
+    const select = await screen.findByLabelText('Driver')
+    expect(select).not.toHaveTextContent('Andi Wijaya')
+    await userEvent.selectOptions(select, 'd2')
+    await userEvent.click(screen.getAllByRole('button', { name: 'Change driver' })[1])
+    expect(await screen.findByText('Driver changed to Pak Dedi.')).toBeInTheDocument()
+    expect(body).toEqual({ driver_id: 'd2' })
+  })
 })
 
 describe('the date calendar in the booking filter', () => {
