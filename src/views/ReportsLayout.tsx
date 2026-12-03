@@ -7,6 +7,7 @@ export const reportSections = [
   { to: 'sales', label: 'Sales', about: 'Total revenue, paid bookings and rental type breakdown', permission: 'report.revenue.read' },
   { to: 'daily', label: 'Daily', about: 'Revenue per day, week or month', permission: 'report.revenue.read' },
   { to: 'cars', label: 'Cars', about: 'Fleet utilization and top earning cars', permission: 'report.fleet.read' },
+  { to: 'drivers', label: 'Drivers', about: 'Driver trips, revenue and non-member deposits', permission: 'report.fleet.read' },
   { to: 'settlement', label: 'Settlement', about: 'Gateway MDR, platform commission and operator net', permission: 'commission.read' },
 ]
 

@@ -112,6 +112,42 @@ export const getRentalType = (from: string, to: string, signal?: AbortSignal) =>
 
 export const getUtilization = (from: string, to: string, signal?: AbortSignal) => unwrap(api.GET('/reports/utilization', { params: { query: { from, to } }, signal }))
 
+export type SalesDetails = {
+  previous_revenue: number
+  previous_bookings: number
+  subtotal_amount: number
+  discount_amount: number
+  voucher_discount_amount: number
+  refund_amount: number
+  promotions: { name: string; code: string | null; bookings: number; discount_amount: number }[]
+}
+
+export type OperationsReport = {
+  drivers: { driver_id: string; full_name: string; phone: string; trips: number; days: number; revenue: number }[]
+  deposits: {
+    collected_count: number
+    collected_amount: number
+    returned_count: number
+    returned_amount: number
+    kept_amount: number
+    items: {
+      booking_id: string
+      booking_code: string
+      customer: string
+      collected_amount: number
+      returned_amount: number | null
+      kept_amount: number
+      deposit_note: string | null
+    }[]
+  }
+}
+
+export const getSalesDetails = (from: string, to: string, signal?: AbortSignal) =>
+  unwrap(api.GET('/reports/sales-details' as never, { params: { query: { from, to } }, signal } as never)) as Promise<{ data: SalesDetails }>
+
+export const getOperationsReport = (from: string, to: string, signal?: AbortSignal) =>
+  unwrap(api.GET('/reports/operations' as never, { params: { query: { from, to } }, signal } as never)) as Promise<{ data: OperationsReport }>
+
 export type Car = Schemas['AdminCar']
 export type CarDetail = Schemas['AdminCarDetail']
 export type CarPhoto = Schemas['Photo']

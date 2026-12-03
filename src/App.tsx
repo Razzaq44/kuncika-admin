@@ -30,6 +30,7 @@ const ReportsIndex = lazy(() => import('./views/ReportsLayout').then((m) => ({ d
 const SalesReportPage = lazy(() => import('./views/ReportsPage').then((m) => ({ default: m.SalesReportPage })))
 const DailyReportPage = lazy(() => import('./views/ReportsPage').then((m) => ({ default: m.DailyReportPage })))
 const CarsReportPage = lazy(() => import('./views/ReportsPage').then((m) => ({ default: m.CarsReportPage })))
+const DriversReportPage = lazy(() => import('./views/ReportsPage').then((m) => ({ default: m.DriversReportPage })))
 const SettlementReportPage = lazy(() => import('./views/ReportsPage').then((m) => ({ default: m.SettlementReportPage })))
 const SettingsPage = lazy(() => import('./views/SettingsPage').then((m) => ({ default: m.SettingsPage })))
 const SettingsLayout = lazy(() => import('./views/SettingsLayout').then((m) => ({ default: m.SettingsLayout })))
@@ -63,6 +64,7 @@ export function App() {
               </Route>
               <Route element={<RequirePermission permission="report.fleet.read" />}>
                 <Route path="cars" element={<CarsReportPage />} />
+                <Route path="drivers" element={<DriversReportPage />} />
               </Route>
               <Route element={<RequirePermission permission="commission.read" />}>
                 <Route path="settlement" element={<SettlementReportPage />} />

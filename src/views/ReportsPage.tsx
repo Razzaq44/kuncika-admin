@@ -3,8 +3,10 @@ import { Link, useSearchParams } from 'react-router-dom'
 import {
   getCommissionEntries,
   getCommissionSummary,
+  getOperationsReport,
   getRentalType,
   getRevenue,
+  getSalesDetails,
   getSummary,
   getTopCars,
   getUtilization,
@@ -95,6 +97,10 @@ export function CarsReportPage() {
   return <ReportShell title="Cars report">{(from, to) => <CarsReport from={from} to={to} canRevenue={canRevenue} />}</ReportShell>
 }
 
+export function DriversReportPage() {
+  return <ReportShell title="Drivers & deposits">{(from, to) => <DriversReport from={from} to={to} />}</ReportShell>
+}
+
 export function SettlementReportPage() {
   return <ReportShell title="Settlement report">{(from, to) => <SettlementReport from={from} to={to} />}</ReportShell>
 }
@@ -102,15 +108,23 @@ export function SettlementReportPage() {
 function SalesReport({ from, to }: { from: string; to: string }) {
   const { state, reload } = useResource(
     async (signal) => {
-      const [summary, byType] = await Promise.all([getSummary(from, to, signal), getRentalType(from, to, signal)])
-      return { summary: summary.data, byType: byType.data }
+      const [summary, byType, details] = await Promise.all([
+        getSummary(from, to, signal),
+        getRentalType(from, to, signal),
+        getSalesDetails(from, to, signal),
+      ])
+      return { summary: summary.data, byType: byType.data, details: details.data }
     },
     [from, to],
   )
   if (state.status === 'loading') return <Loading label="Loading the sales report" />
   if (state.status === 'error') return <Failed message={state.error.message} reload={reload} />
-  const { summary, byType } = state.data
+  const { summary, byType, details } = state.data
   const average = summary.bookings > 0 ? Math.round(summary.revenue / summary.bookings) : 0
+  const change = details.previous_revenue > 0 ? Math.round(((summary.revenue - details.previous_revenue) / details.previous_revenue) * 100) : null
+  const byStatus = summary.bookings_by_status ?? {}
+  const cancelled = byStatus.cancelled ?? 0
+  const expired = byStatus.expired ?? 0
 
   return (
     <div className="stack">
@@ -118,14 +132,31 @@ function SalesReport({ from, to }: { from: string; to: string }) {
         <div className="tile tile-main">
           <span className="tile-number">{formatRupiah(summary.revenue)}</span>
           <span className="tile-label">total revenue</span>
+          <span className="sub">
+            {change === null ? 'No prior period revenue' : `${change >= 0 ? '+' : ''}${change}% vs prior period (${formatRupiah(details.previous_revenue)})`}
+          </span>
         </div>
         <div className="tile">
           <span className="tile-number">{formatNumber(summary.bookings)}</span>
           <span className="tile-label">{summary.bookings === 1 ? 'paid booking' : 'paid bookings'}</span>
+          <span className="sub">{formatRupiah(average)} avg</span>
         </div>
         <div className="tile">
-          <span className="tile-number">{formatRupiah(average)}</span>
-          <span className="tile-label">average per booking</span>
+          <span className="tile-number">{formatRupiah(details.discount_amount)}</span>
+          <span className="tile-label">discounts given</span>
+          <span className="sub">{formatRupiah(details.voucher_discount_amount)} from vouchers</span>
+        </div>
+        <div className="tile">
+          <span className="tile-number">{formatRupiah(summary.late_fees)}</span>
+          <span className="tile-label">late fees</span>
+          <span className="sub">{formatRupiah(details.subtotal_amount)} gross subtotal</span>
+        </div>
+        <div className="tile">
+          <span className="tile-number">{formatRupiah(details.refund_amount)}</span>
+          <span className="tile-label">refunded</span>
+          <span className="sub">
+            {formatNumber(cancelled)} cancelled · {formatNumber(expired)} expired
+          </span>
         </div>
       </section>
 
@@ -171,6 +202,55 @@ function SalesReport({ from, to }: { from: string; to: string }) {
           </tbody>
         </table>
       </div>
+
+      <div className="list-head">
+        <h2>Promotions & vouchers used</h2>
+        {details.promotions.length > 0 && (
+          <button
+            type="button"
+            className="btn"
+            onClick={() =>
+              downloadCsv(
+                `promotions-${from}-to-${to}.csv`,
+                ['Name', 'Code', 'Bookings', 'Discount (Rp)'],
+                details.promotions.map((row) => [row.name, row.code ?? 'Auto', row.bookings, row.discount_amount]),
+              )
+            }
+          >
+            Export CSV
+          </button>
+        )}
+      </div>
+
+      {details.promotions.length === 0 ? (
+        <div className="panel">
+          <p>No promotion or voucher was used in this period.</p>
+        </div>
+      ) : (
+        <div className="table-wrap table-sticky" role="region" aria-label="Promotions and vouchers used" tabIndex={0}>
+          <table className="table">
+            <caption className="visually-hidden">Promotions and vouchers used in the selected period</caption>
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col">Code</th>
+                <th scope="col" className="num">Bookings</th>
+                <th scope="col" className="num">Discount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {details.promotions.map((row, index) => (
+                <tr key={`${row.name}-${index}`}>
+                  <th scope="row">{row.name}</th>
+                  <td className="mono nowrap">{row.code ?? 'Automatic'}</td>
+                  <td className="num">{formatNumber(row.bookings)}</td>
+                  <td className="num">{formatRupiah(row.discount_amount)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   )
 }
@@ -183,6 +263,7 @@ function DailyReport({ from, to }: { from: string; to: string }) {
   const points = state.data.data.points
   const totalRevenue = points.reduce((sum, point) => sum + point.revenue, 0)
   const totalBookings = points.reduce((sum, point) => sum + point.bookings, 0)
+  const maxRevenue = Math.max(...points.map((point) => point.revenue), 1)
 
   return (
     <div className="stack">
@@ -208,6 +289,23 @@ function DailyReport({ from, to }: { from: string; to: string }) {
           Export CSV
         </button>
       </div>
+
+      {points.length > 0 && (
+        <div className="panel">
+          <svg className="chart-svg" viewBox={`0 0 ${Math.max(points.length * 24, 120)} 140`} preserveAspectRatio="none" role="img" aria-label="Revenue trend chart">
+            {points.map((point, index) => {
+              const height = point.revenue > 0 ? Math.max(4, Math.round((point.revenue / maxRevenue) * 124)) : 2
+              const x = index * 24 + 4
+              const y = 136 - height
+              return (
+                <rect key={point.period} className="chart-bar" x={x} y={y} width={16} height={height} rx={3}>
+                  <title>{`${formatDate(point.period)}: ${formatRupiah(point.revenue)} (${point.bookings})`}</title>
+                </rect>
+              )
+            })}
+          </svg>
+        </div>
+      )}
 
       <div className="table-wrap table-sticky" role="region" aria-label="Revenue by period" tabIndex={0}>
         <table className="table">
@@ -345,6 +443,140 @@ function CarsReport({ from, to, canRevenue }: { from: string; to: string; canRev
             </table>
           </div>
         </>
+      )}
+    </div>
+  )
+}
+
+function DriversReport({ from, to }: { from: string; to: string }) {
+  const { state, reload } = useResource((signal) => getOperationsReport(from, to, signal), [from, to])
+  if (state.status === 'loading') return <Loading label="Loading the drivers and deposits report" />
+  if (state.status === 'error') return <Failed message={state.error.message} reload={reload} />
+  const { drivers, deposits } = state.data.data
+
+  return (
+    <div className="stack">
+      <div className="list-head">
+        <h2>Driver performance</h2>
+        {drivers.length > 0 && (
+          <button
+            type="button"
+            className="btn"
+            onClick={() =>
+              downloadCsv(
+                `drivers-${from}-to-${to}.csv`,
+                ['Driver', 'Phone', 'Trips', 'Days', 'Revenue (Rp)'],
+                drivers.map((driver) => [driver.full_name, driver.phone, driver.trips, driver.days, driver.revenue]),
+              )
+            }
+          >
+            Export CSV
+          </button>
+        )}
+      </div>
+
+      {drivers.length === 0 ? (
+        <div className="panel">
+          <p>No driver trip in this period.</p>
+        </div>
+      ) : (
+        <div className="table-wrap table-sticky" role="region" aria-label="Driver performance" tabIndex={0}>
+          <table className="table">
+            <caption className="visually-hidden">Trips and revenue per driver</caption>
+            <thead>
+              <tr>
+                <th scope="col">Driver</th>
+                <th scope="col">Phone</th>
+                <th scope="col" className="num">Trips</th>
+                <th scope="col" className="num">Days</th>
+                <th scope="col" className="num">Revenue</th>
+              </tr>
+            </thead>
+            <tbody>
+              {drivers.map((driver) => (
+                <tr key={driver.driver_id}>
+                  <th scope="row">
+                    <Link to={`/drivers/${driver.driver_id}`}>{driver.full_name}</Link>
+                  </th>
+                  <td className="nowrap">{driver.phone}</td>
+                  <td className="num">{formatNumber(driver.trips)}</td>
+                  <td className="num">{formatNumber(driver.days)}</td>
+                  <td className="num">{formatRupiah(driver.revenue)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <div className="list-head">
+        <h2>Non-member deposits</h2>
+        {deposits.items.length > 0 && (
+          <button
+            type="button"
+            className="btn"
+            onClick={() =>
+              downloadCsv(
+                `deposits-${from}-to-${to}.csv`,
+                ['Booking', 'Customer', 'Collected (Rp)', 'Returned (Rp)', 'Kept (Rp)', 'Note'],
+                deposits.items.map((item) => [item.booking_code, item.customer, item.collected_amount, item.returned_amount ?? '', item.kept_amount, item.deposit_note ?? '']),
+              )
+            }
+          >
+            Export CSV
+          </button>
+        )}
+      </div>
+
+      <section className="tiles" aria-label="Deposit summary">
+        <div className="tile tile-main">
+          <span className="tile-number">{formatRupiah(deposits.collected_amount)}</span>
+          <span className="tile-label">collected ({formatNumber(deposits.collected_count)})</span>
+        </div>
+        <div className="tile">
+          <span className="tile-number">{formatRupiah(deposits.returned_amount)}</span>
+          <span className="tile-label">returned ({formatNumber(deposits.returned_count)})</span>
+        </div>
+        <div className="tile">
+          <span className="tile-number">{formatRupiah(deposits.kept_amount)}</span>
+          <span className="tile-label">kept for damages</span>
+        </div>
+      </section>
+
+      {deposits.items.length === 0 ? (
+        <div className="panel">
+          <p>No non-member deposit in this period.</p>
+        </div>
+      ) : (
+        <div className="table-wrap table-sticky" role="region" aria-label="Non-member deposits" tabIndex={0}>
+          <table className="table">
+            <caption className="visually-hidden">Non-member deposit handovers</caption>
+            <thead>
+              <tr>
+                <th scope="col">Booking</th>
+                <th scope="col">Customer</th>
+                <th scope="col" className="num">Collected</th>
+                <th scope="col" className="num">Returned</th>
+                <th scope="col" className="num">Kept</th>
+                <th scope="col">Note</th>
+              </tr>
+            </thead>
+            <tbody>
+              {deposits.items.map((item) => (
+                <tr key={item.booking_id}>
+                  <th scope="row" className="mono nowrap">
+                    <Link to={`/bookings/${item.booking_id}`}>{item.booking_code}</Link>
+                  </th>
+                  <td>{item.customer}</td>
+                  <td className="num">{formatRupiah(item.collected_amount)}</td>
+                  <td className="num">{item.returned_amount === null ? 'With renter' : formatRupiah(item.returned_amount)}</td>
+                  <td className="num">{formatRupiah(item.kept_amount)}</td>
+                  <td>{item.deposit_note ?? ''}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   )
