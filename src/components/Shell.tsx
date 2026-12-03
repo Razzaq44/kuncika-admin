@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { listMembers } from '../api/queries'
 import { useAuth } from '../auth/AuthContext'
 import { ThemeToggle } from './ThemeToggle'
 import { copyright, product } from '../brand'
@@ -51,9 +52,35 @@ export function Shell() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
+  const [newMembers, setNewMembers] = useState(0)
   const wide = useWide(900)
+  const canMembers = Boolean(profile?.permissions.includes('member.read'))
 
   useEffect(() => setOpen(false), [pathname])
+  useEffect(() => {
+    if (!canMembers) {
+      setNewMembers(0)
+      return
+    }
+    let active = true
+    let controller = new AbortController()
+    const load = () => {
+      controller.abort()
+      controller = new AbortController()
+      listMembers({ status: 'submitted', per_page: 1 }, controller.signal)
+        .then((res) => {
+          if (active) setNewMembers(res.meta.total)
+        })
+        .catch(() => {})
+    }
+    load()
+    window.addEventListener('rentcar:members-changed', load)
+    return () => {
+      active = false
+      controller.abort()
+      window.removeEventListener('rentcar:members-changed', load)
+    }
+  }, [canMembers, pathname])
   useEffect(() => {
     if (!open) return
     const close = (event: KeyboardEvent) => event.key === 'Escape' && setOpen(false)
@@ -117,6 +144,14 @@ export function Shell() {
           {can('member.read') && (
             <Item to="/members" icon="card">
               Members
+              {newMembers > 0 && (
+                <>
+                  <span className="side-badge" aria-hidden="true">
+                    {newMembers}
+                  </span>
+                  <span className="visually-hidden"> ({newMembers} new)</span>
+                </>
+              )}
             </Item>
           )}
           {can('promotion.manage') && (

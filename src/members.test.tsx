@@ -105,3 +105,13 @@ describe('the deposit at pickup and return', () => {
     await waitFor(() => expect(body).toMatchObject({ deposit_returned: 800000, deposit_note: 'Scratched bumper' }))
   })
 })
+
+describe('new membership notifications', () => {
+  it('shows the submitted application count in the sidebar and on the Today page', async () => {
+    asStaff({ 'GET /admin/members': list([member()], { total: 2 }) }, review)
+    renderApp('/')
+    expect(await screen.findByText(/2 new membership applications are waiting for review/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Review' })).toHaveAttribute('href', '/members?status=submitted')
+    expect(screen.getByRole('link', { name: /Members\s*\(2 new\)/ })).toHaveAttribute('href', '/members')
+  })
+})

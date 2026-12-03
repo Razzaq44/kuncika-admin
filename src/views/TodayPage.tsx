@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { getSummary, getTodayFleet, getTodayQueues, getTopCars, getUtilization } from '../api/queries'
+import { getSummary, getTodayFleet, getTodayQueues, getTopCars, getUtilization, listMembers } from '../api/queries'
 import { useAuth } from '../auth/AuthContext'
 import { NoticeDialog } from '../components/NoticeDialog'
 import { WorkRow, type Task } from '../components/WorkTile'
@@ -17,13 +17,14 @@ export function TodayPage() {
   if (!profile) return null
   const can = (permission: string) => profile.permissions.includes(permission)
   const hasReports = can('report.revenue.read') || can('report.fleet.read')
-  const showsAnything = can('car.read') || can('booking.read') || can('report.revenue.read') || can('report.fleet.read')
+  const showsAnything = can('car.read') || can('booking.read') || can('report.revenue.read') || can('report.fleet.read') || can('member.read')
   return (
     <div className="stack">
       <div className="page-head">
         <h1>Today</h1>
         <p className="muted">{formatDate(todayInJakarta())}</p>
       </div>
+      {can('member.read') && <NewMembersNote />}
       {can('car.read') && <FleetBlock />}
       {(can('booking.read') || hasReports) && (
         <div className={can('booking.read') && hasReports ? 'today-body' : undefined}>
@@ -222,5 +223,28 @@ function UseBlock() {
         </p>
       </div>
     </section>
+  )
+}
+
+function NewMembersNote() {
+  const [count, setCount] = useState(0)
+  useEffect(() => {
+    const controller = new AbortController()
+    listMembers({ status: 'submitted', per_page: 1 }, controller.signal)
+      .then((res) => setCount(res.meta.total))
+      .catch(() => {})
+    return () => controller.abort()
+  }, [])
+  if (count === 0) return null
+  return (
+    <p className="late-note">
+      <span>
+        <svg className="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M12 8v5M12 16h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z" />
+        </svg>
+        {formatNumber(count)} {count === 1 ? 'new membership application is' : 'new membership applications are'} waiting for review
+      </span>
+      <Link to="/members?status=submitted">Review</Link>
+    </p>
   )
 }

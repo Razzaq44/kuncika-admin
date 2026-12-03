@@ -159,6 +159,7 @@ function Detail({ member, refresh }: { member: Member; refresh: () => void }) {
           onDone={() => {
             setNotice(actions[action].done)
             setAction(null)
+            window.dispatchEvent(new Event('rentcar:members-changed'))
             refresh()
           }}
         />

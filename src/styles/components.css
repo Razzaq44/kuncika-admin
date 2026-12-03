@@ -352,6 +352,17 @@
   font-weight: 600;
 }
 
+.side-badge {
+  margin-left: auto;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-control);
+  font-size: var(--text-badge);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--warning-tint);
+  color: var(--warning);
+}
+
 .shell-side :focus-visible {
   outline-color: var(--side-text);
 }
