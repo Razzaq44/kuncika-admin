@@ -107,6 +107,7 @@ export function ReturnDialog({ booking, onDone, onClose }: Props) {
   const [odometer, setOdometer] = useState('')
   const [fuel, setFuel] = useState('')
   const [lateDays, setLateDays] = useState('0')
+  const [overtimeFee, setOvertimeFee] = useState('0')
   const [notes, setNotes] = useState('')
   const deposit = pickup?.deposit_amount ?? 0
   const [givenBack, setGivenBack] = useState(String(deposit))
@@ -114,6 +115,8 @@ export function ReturnDialog({ booking, onDone, onClose }: Props) {
   const kept = /^\d+$/.test(givenBack.trim()) ? Math.max(0, deposit - Number(givenBack)) : 0
   const days = /^\d+$/.test(lateDays.trim()) ? Math.min(Number(lateDays), 365) : 0
   const lateFee = Math.floor(days * 1.5 * (booking.daily_rate + booking.driver_daily_fee))
+  const withDriver = booking.rental_type === 'with_driver'
+  const overtime = withDriver && /^\d+$/.test(overtimeFee.trim()) ? Math.min(Number(overtimeFee), 100000000) : 0
   return (
     <ActionForm
       title={`Record the return of ${booking.code}`}
@@ -121,19 +124,36 @@ export function ReturnDialog({ booking, onDone, onClose }: Props) {
       onClose={onClose}
       onSubmit={async () => {
         const reading = whole(odometer, 'The odometer reading', pickup?.odometer_km ?? 0, 2000000)
-        const body = { odometer_km: reading, fuel_level: whole(fuel, 'The fuel level', 0, 100), late_days: whole(lateDays, 'The late days', 0, 365), notes: notes.trim() || undefined }
+        const driverOvertime = withDriver && overtimeFee.trim() !== '' ? whole(overtimeFee, 'The driver overtime fee', 0, 100000000) : 0
+        const body = {
+          odometer_km: reading,
+          fuel_level: whole(fuel, 'The fuel level', 0, 100),
+          late_days: whole(lateDays, 'The late days', 0, 365),
+          ...(driverOvertime > 0 ? { driver_overtime_fee: driverOvertime } : {}),
+          notes: notes.trim() || undefined,
+        } as Parameters<typeof recordReturn>[1]
         if (deposit > 0) {
           const returned = whole(givenBack, 'The deposit given back', 0, deposit)
           if (returned < deposit && !depositNote.trim()) throw invalid('Write why part of the deposit is kept.')
           await recordReturn(booking.id, { ...body, deposit_returned: returned, deposit_note: returned < deposit ? depositNote.trim() : undefined })
         } else await recordReturn(booking.id, body)
-        onDone(body.late_days > 0 ? `Return recorded. Late fee ${formatRupiah(lateFee)}, paid on the spot.` : 'Return recorded. The booking is now returned.')
+        const extra = lateFee + driverOvertime
+        onDone(extra > 0 ? `Return recorded. Extra fee ${formatRupiah(extra)}, paid on the spot.` : 'Return recorded. The booking is now returned.')
       }}
     >
       <TextField label="Odometer (km)" inputMode="numeric" hint={pickup ? `At pickup: ${formatNumber(pickup.odometer_km)} km. The reading cannot be lower.` : undefined} value={odometer} onChange={(event) => setOdometer(event.target.value)} />
       <TextField label="Fuel level (%)" inputMode="numeric" hint={pickup ? `At pickup: ${pickup.fuel_level}%.` : '0 is empty, 100 is full.'} value={fuel} onChange={(event) => setFuel(event.target.value)} />
       <TextField label="Days late" inputMode="numeric" hint="Each late day costs 1.5 times the daily rate (with the driver fee)." value={lateDays} onChange={(event) => setLateDays(event.target.value)} />
       <p className="consequence">{days > 0 ? `Late fee: ${formatRupiah(lateFee)}, paid on the spot.` : 'No late fee.'}</p>
+      {withDriver && (
+        <TextField
+          label="Driver overtime fee (Rp, optional)"
+          inputMode="numeric"
+          hint={overtime > 0 ? `Overtime: ${formatRupiah(overtime)}, paid on the spot.` : 'For usage past 23:59, paid on the spot.'}
+          value={overtimeFee}
+          onChange={(event) => setOvertimeFee(event.target.value)}
+        />
+      )}
       {deposit > 0 && (
         <>
           <TextField label="Deposit given back (Rp)" inputMode="numeric" hint={`Received at pickup: ${formatRupiah(deposit)}.`} value={givenBack} onChange={(event) => setGivenBack(event.target.value)} />

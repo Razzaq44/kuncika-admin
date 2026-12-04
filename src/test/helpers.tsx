@@ -77,6 +77,7 @@ export const listItem = (overrides: Record<string, unknown> = {}) => ({
 export const detail = (overrides: Record<string, unknown> = {}) => ({
   ...listItem(),
   late_fee: 0,
+  driver_overtime_fee: 0,
   cancel_reason: null,
   cancelled_by: null,
   cancelled_at: null,

@@ -179,6 +179,12 @@ function Detail({ booking, refresh }: { booking: AdminBookingDetail; refresh: ()
                 <dd>{formatRupiah(booking.late_fee)}</dd>
               </>
             )}
+            {((booking as { driver_overtime_fee?: number }).driver_overtime_fee ?? 0) > 0 && (
+              <>
+                <dt>Driver overtime, paid on the spot</dt>
+                <dd>{formatRupiah((booking as { driver_overtime_fee?: number }).driver_overtime_fee ?? 0)}</dd>
+              </>
+            )}
           </dl>
         </section>
 

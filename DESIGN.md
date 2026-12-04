@@ -90,6 +90,8 @@ Decorative display fonts, editorial layouts, playful shapes, gradients, a color 
 
 ## Tables and footer
 
+- Every table wrapper (`.table-wrap`) caps height at `70vh`, keeps `thead th` sticky at `top: 0` with a bottom hairline, and hides its scrollbars (`scrollbar-width: none` and `::-webkit-scrollbar { display: none }`) so scrolling stays seamless.
+- Report tables (`.table-sticky`) also keep their first column (`th[scope="row"]` and `thead th:first-child`) sticky on the left so row labels remain visible during horizontal scrolling on narrow screens.
 - Rows are one stretched link (the name) with a hover tint and a focus outline on the row; cells are vertically centered, text 16px, targets 44px (A-02, D-03). Reason: a link with negative margins overlapped the second line.
 - Number columns are right-aligned. Period shows dates only, one fact per line. Status is an icon plus a word (C-20); the on/off switch has its own nowrap cell labelled "Active".
 - Footer sits under the content with a 1px top rule and the same side padding as the page.

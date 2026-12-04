@@ -219,10 +219,10 @@ export function CarsPage() {
                   <th scope="col">Car</th>
                   <th scope="col">Type</th>
                   <th scope="col" className="num">
-                    Price per day
+                    Self-drive
                   </th>
                   <th scope="col" className="num">
-                    Driver per day
+                    With driver
                   </th>
                   <th scope="col">Active</th>
                   <th scope="col" className="cell-actions">
@@ -255,7 +255,7 @@ export function CarsPage() {
                       </span>
                     </td>
                     <td className="num">{formatRupiah(car.daily_rate)}</td>
-                    <td className="num">{car.driver_daily_fee > 0 ? formatRupiah(car.driver_daily_fee) : <span className="muted">None</span>}</td>
+                    <td className="num">{formatRupiah((car as { with_driver_daily_rate?: number }).with_driver_daily_rate ?? car.daily_rate + car.driver_daily_fee)}</td>
                     <td className="nowrap">
                       {canWrite ? (
                         <RowSwitch name={`${car.brand} ${car.model} ${car.year} on or off`} checked={car.status === 'active'} onToggle={(next) => switchCar(car, next)} />

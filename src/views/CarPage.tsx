@@ -28,12 +28,12 @@ type Draft = {
   seats: string
   fuel_type: string
   daily_rate: string
-  driver_daily_fee: string
+  with_driver_daily_rate: string
   description: string
   status: string
 }
 
-const blank: Draft = { plate_number: '', brand: '', model: '', year: String(new Date().getFullYear()), category: 'city', transmission: 'manual', seats: '', fuel_type: 'petrol', daily_rate: '', driver_daily_fee: '', description: '', status: 'active' }
+const blank: Draft = { plate_number: '', brand: '', model: '', year: String(new Date().getFullYear()), category: 'city', transmission: 'manual', seats: '', fuel_type: 'petrol', daily_rate: '', with_driver_daily_rate: '', description: '', status: 'active' }
 
 const maxMoney = 100000000
 
@@ -50,7 +50,7 @@ function draftOf(car: Car): Draft {
     seats: String(car.seats),
     fuel_type: car.fuel_type,
     daily_rate: String(car.daily_rate),
-    driver_daily_fee: car.driver_daily_fee > 0 ? String(car.driver_daily_fee) : '',
+    with_driver_daily_rate: String((car as { with_driver_daily_rate?: number }).with_driver_daily_rate ?? car.daily_rate + car.driver_daily_fee),
     description: car.description ?? '',
     status: car.status,
   }
@@ -70,6 +70,8 @@ function bodyOf(draft: Draft): CarRequest {
   if (model === '') throw invalid('Enter the model.', 'model')
   if (plate === '') throw invalid('Enter the plate number.', 'plate_number')
   if (plate.length > 15) throw invalid('The plate number can be at most 15 characters.', 'plate_number')
+  const dailyRate = whole(draft.daily_rate, 'The self-drive price per day', 0, maxMoney, 'daily_rate')
+  const withDriverRate = draft.with_driver_daily_rate.trim() === '' ? dailyRate : whole(draft.with_driver_daily_rate, 'The with-driver price per day', 0, maxMoney, 'with_driver_daily_rate')
   return {
     plate_number: plate,
     brand,
@@ -79,11 +81,12 @@ function bodyOf(draft: Draft): CarRequest {
     transmission: draft.transmission as CarRequest['transmission'],
     seats: whole(draft.seats, 'The number of seats', 1, 20, 'seats'),
     fuel_type: draft.fuel_type as CarRequest['fuel_type'],
-    daily_rate: whole(draft.daily_rate, 'The price per day', 0, maxMoney, 'daily_rate'),
-    driver_daily_fee: draft.driver_daily_fee.trim() === '' ? 0 : whole(draft.driver_daily_fee, 'The driver fee per day', 0, maxMoney, 'driver_daily_fee'),
+    daily_rate: dailyRate,
+    driver_daily_fee: Math.max(withDriverRate - dailyRate, 0),
+    with_driver_daily_rate: withDriverRate,
     description: draft.description.trim() || undefined,
     status: draft.status as CarRequest['status'],
-  }
+  } as CarRequest
 }
 
 export function CarPage() {
@@ -238,10 +241,15 @@ function Editor({ car: initial }: { car: CarDetail | null }) {
         <h2>Price</h2>
         <fieldset className="plain-fieldset" disabled={!editable}>
           <div className="form-columns">
-            <TextField label="Price per day (Rp)" name="daily_rate" error={fieldErrors.daily_rate || undefined} inputMode="numeric" value={draft.daily_rate} onChange={(event) => set('daily_rate', event.target.value)} />
-            <TextField label="Driver per day (Rp, optional)" name="driver_daily_fee" error={fieldErrors.driver_daily_fee || undefined} inputMode="numeric" value={draft.driver_daily_fee} onChange={(event) => set('driver_daily_fee', event.target.value)} />
+            <TextField label="Self-drive per day (Rp)" name="daily_rate" error={fieldErrors.daily_rate || undefined} inputMode="numeric" value={draft.daily_rate} onChange={(event) => set('daily_rate', event.target.value)} />
+            <TextField label="With a driver per day (Rp, optional)" name="with_driver_daily_rate" error={fieldErrors.with_driver_daily_rate || undefined} inputMode="numeric" value={draft.with_driver_daily_rate} onChange={(event) => set('with_driver_daily_rate', event.target.value)} />
           </div>
-          {draft.daily_rate.trim() !== '' && /^\d+$/.test(draft.daily_rate.trim()) && <p className="price-summary muted">Customers see {formatRupiah(Number(draft.daily_rate.trim()))} a day{draft.driver_daily_fee.trim() !== '' && /^\d+$/.test(draft.driver_daily_fee.trim()) ? `, or ${formatRupiah(Number(draft.daily_rate.trim()) + Number(draft.driver_daily_fee.trim()))} with a driver` : ''}.</p>}
+          {draft.daily_rate.trim() !== '' && /^\d+$/.test(draft.daily_rate.trim()) && (
+            <p className="price-summary muted">
+              Customers see {formatRupiah(Number(draft.daily_rate.trim()))}/day self-drive (24h)
+              {draft.with_driver_daily_rate.trim() !== '' && /^\d+$/.test(draft.with_driver_daily_rate.trim()) ? `, or ${formatRupiah(Number(draft.with_driver_daily_rate.trim()))}/day with a driver (until 23:59)` : ''}.
+            </p>
+          )}
         </fieldset>
         <fieldset className="plain-fieldset" disabled={!editable}>
           <TextAreaField label="Description (optional)" maxLength={2000} hint="Shown on the car's page on the storefront." value={draft.description} onChange={(event) => set('description', event.target.value)} />
