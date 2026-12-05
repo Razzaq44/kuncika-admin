@@ -42,6 +42,7 @@ const settingLabels: Record<string, string> = {
   'commission.rate_bps': 'Commission rate (basis points)',
   'commission.flat_fee': 'Commission flat fee (Rp)',
   'commission.due_days': 'Statement due after (days)',
+  'driver.daily_wage': 'Default driver daily wage (Rp)',
   'email.footer': 'Email footer',
 }
 

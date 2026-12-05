@@ -32,10 +32,11 @@ type Draft = {
   emergency_name: string
   emergency_phone: string
   notes: string
+  daily_wage: string
   status: 'active' | 'inactive'
 }
 
-const blank: Draft = { full_name: '', phone: '', phone2: '', email: '', ktp_number: '', birth_date: '', address: '', license_number: '', license_class: '', license_expires_on: '', emergency_name: '', emergency_phone: '', notes: '', status: 'active' }
+const blank: Draft = { full_name: '', phone: '', phone2: '', email: '', ktp_number: '', birth_date: '', address: '', license_number: '', license_class: '', license_expires_on: '', emergency_name: '', emergency_phone: '', notes: '', daily_wage: '', status: 'active' }
 
 const licenseClasses = ['A', 'A Umum', 'B1', 'B1 Umum', 'B2', 'B2 Umum']
 
@@ -55,6 +56,7 @@ const draftOf = (driver: Driver): Draft => ({
   emergency_name: driver.emergency_name ?? '',
   emergency_phone: driver.emergency_phone ?? '',
   notes: driver.notes ?? '',
+  daily_wage: typeof (driver as Driver & { daily_wage?: number | null }).daily_wage === 'number' ? String((driver as Driver & { daily_wage?: number | null }).daily_wage) : '',
   status: driver.status,
 })
 
@@ -62,7 +64,7 @@ const phoneLike = /^[0-9+() -]{5,20}$/
 
 function bodyOf(draft: Draft) {
   const text = (value: string) => value.trim()
-  const body = Object.fromEntries(Object.entries(draft).filter(([name]) => name !== 'status').map(([name, value]) => [name, text(value as string)])) as Omit<Draft, 'status'>
+  const body = Object.fromEntries(Object.entries(draft).filter(([name]) => name !== 'status' && name !== 'daily_wage').map(([name, value]) => [name, text(value as string)])) as Omit<Draft, 'status' | 'daily_wage'>
   if (body.full_name === '') throw invalid("Enter the driver's name.", 'full_name')
   if (body.phone === '') throw invalid('Enter the WhatsApp number.', 'phone')
   if (body.ktp_number === '') throw invalid('Enter the KTP number.', 'ktp_number')
@@ -75,7 +77,19 @@ function bodyOf(draft: Draft) {
   if (body.phone2 !== '' && !phoneLike.test(body.phone2)) throw invalid('Enter a phone number with digits only, 5 to 20 characters.', 'phone2')
   if (body.emergency_phone !== '' && !phoneLike.test(body.emergency_phone)) throw invalid('Enter a phone number with digits only, 5 to 20 characters.', 'emergency_phone')
   if (body.birth_date !== '' && body.birth_date >= todayInJakarta()) throw invalid('The date of birth must be in the past.', 'birth_date')
-  return { ...body, license_class: body.license_class as NonNullable<Driver['license_class']> }
+  const wageRaw = text(draft.daily_wage)
+  let dailyWage: number | undefined
+  if (wageRaw !== '') {
+    if (!/^\d+$/.test(wageRaw)) throw invalid('The daily wage must be a whole number from 0 to 10.000.000.', 'daily_wage')
+    const parsed = Number(wageRaw)
+    if (parsed > 10000000) throw invalid('The daily wage must be a whole number from 0 to 10.000.000.', 'daily_wage')
+    dailyWage = parsed
+  }
+  return {
+    ...body,
+    ...(dailyWage !== undefined ? { daily_wage: dailyWage } : {}),
+    license_class: body.license_class as NonNullable<Driver['license_class']>,
+  }
 }
 
 export function DriverPage() {
@@ -270,6 +284,7 @@ function Editor({ driver: initial }: { driver: Driver | null }) {
             {text('Second WhatsApp number (optional)', 'phone2', { type: 'tel', inputMode: 'tel', maxLength: 20 })}
             {text('Email (optional)', 'email', { type: 'email', inputMode: 'email', maxLength: 100 })}
             {text('Date of birth (optional)', 'birth_date', { type: 'date' })}
+            {text('Daily wage (Rp, optional)', 'daily_wage', { inputMode: 'numeric', hint: 'Leave blank to use the default setting.' })}
           </div>
           <TextAreaField label="Address (optional)" maxLength={300} value={draft.address} onChange={(event) => set('address', event.target.value)} />
         </fieldset>

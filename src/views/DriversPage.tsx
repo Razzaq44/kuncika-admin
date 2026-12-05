@@ -14,6 +14,7 @@ import { RowMenu } from '../components/RowMenu'
 import { RowSwitch } from '../components/RowSwitch'
 import { SelectionBar } from '../components/SelectionBar'
 import { TextField } from '../components/TextField'
+import { formatRupiah } from '../lib/format'
 import { useResource } from '../lib/useResource'
 import { useSelection } from '../lib/useSelection'
 import { usePage } from '../lib/usePage'
@@ -221,6 +222,9 @@ export function DriversPage() {
                       <th scope="row" className="cell-name">
                         <Link to={`/drivers/${driver.id}`}>{driver.full_name}</Link>
                         <span className="sub mono">{driver.license_number}</span>
+                        {typeof (driver as Driver & { daily_wage?: number | null }).daily_wage === 'number' && (
+                          <span className="sub">Wage: {formatRupiah((driver as Driver & { daily_wage?: number | null }).daily_wage ?? 0)}/day</span>
+                        )}
                         {!driver.complete && <span className="sub">Not assigned: details or photos missing</span>}
                       </th>
                       <td className="nowrap">{driver.phone}</td>

@@ -467,8 +467,21 @@ function DriversReport({ from, to }: { from: string; to: string }) {
             onClick={() =>
               downloadCsv(
                 `drivers-${from}-to-${to}.csv`,
-                ['Driver', 'Phone', 'Trips', 'Days', 'Revenue (Rp)'],
-                drivers.map((driver) => [driver.full_name, driver.phone, driver.trips, driver.days, driver.revenue]),
+                ['Driver', 'Phone', 'Trips', 'Days', 'Daily wage (Rp)', 'Base wage (Rp)', 'Overtime (Rp)', 'Total pay (Rp)', 'Revenue (Rp)'],
+                drivers.map((driver) => {
+                  const pay = driver as typeof driver & { daily_wage?: number; base_wage?: number; overtime_fee?: number; total_pay?: number }
+                  return [
+                    driver.full_name,
+                    driver.phone,
+                    driver.trips,
+                    driver.days,
+                    pay.daily_wage ?? 0,
+                    pay.base_wage ?? 0,
+                    pay.overtime_fee ?? 0,
+                    pay.total_pay ?? 0,
+                    driver.revenue,
+                  ]
+                }),
               )
             }
           >
@@ -491,21 +504,32 @@ function DriversReport({ from, to }: { from: string; to: string }) {
                 <th scope="col">Phone</th>
                 <th scope="col" className="num">Trips</th>
                 <th scope="col" className="num">Days</th>
+                <th scope="col" className="num">Daily wage</th>
+                <th scope="col" className="num">Overtime</th>
+                <th scope="col" className="num">Total pay</th>
                 <th scope="col" className="num">Revenue</th>
               </tr>
             </thead>
             <tbody>
-              {drivers.map((driver) => (
-                <tr key={driver.driver_id}>
-                  <th scope="row">
-                    <Link to={`/drivers/${driver.driver_id}`}>{driver.full_name}</Link>
-                  </th>
-                  <td className="nowrap">{driver.phone}</td>
-                  <td className="num">{formatNumber(driver.trips)}</td>
-                  <td className="num">{formatNumber(driver.days)}</td>
-                  <td className="num">{formatRupiah(driver.revenue)}</td>
-                </tr>
-              ))}
+              {drivers.map((driver) => {
+                const pay = driver as typeof driver & { daily_wage?: number; base_wage?: number; overtime_fee?: number; total_pay?: number }
+                return (
+                  <tr key={driver.driver_id}>
+                    <th scope="row">
+                      <Link to={`/drivers/${driver.driver_id}`}>{driver.full_name}</Link>
+                    </th>
+                    <td className="nowrap">{driver.phone}</td>
+                    <td className="num">{formatNumber(driver.trips)}</td>
+                    <td className="num">{formatNumber(driver.days)}</td>
+                    <td className="num">{formatRupiah(pay.daily_wage ?? 0)}</td>
+                    <td className="num">{formatRupiah(pay.overtime_fee ?? 0)}</td>
+                    <td className="num">
+                      <strong>{formatRupiah(pay.total_pay ?? 0)}</strong>
+                    </td>
+                    <td className="num">{formatRupiah(driver.revenue)}</td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </div>
