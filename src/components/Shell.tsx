@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { listMembers } from '../api/queries'
 import { useAuth } from '../auth/AuthContext'
 import { ThemeToggle } from './ThemeToggle'
+import { BrandLogo } from './BrandLogo'
 import { copyright, product } from '../brand'
 import { useWide } from '../lib/useWide'
 import { roleLabels } from '../lib/permissions'
@@ -107,14 +108,18 @@ export function Shell() {
         <button type="button" className="btn btn-icon" aria-label="Menu" title="Menu" aria-expanded={open} aria-controls="sidebar" onClick={() => setOpen(!open)}>
           <Icon name="menu" />
         </button>
-        <span className="side-name">{product.name}</span>
+        <span className="side-name">
+          <BrandLogo name={product.name} />
+        </span>
         {!wide && <ThemeToggle />}
       </header>
       {open && <button type="button" className="shell-scrim" aria-label="Close the menu" tabIndex={-1} onClick={() => setOpen(false)} />}
       <aside id="sidebar" className="shell-side" data-open={open}>
         <div className="side-top">
           <div className="side-brand">
-            <span className="side-name">{product.name}</span>
+            <span className="side-name">
+              <BrandLogo name={product.name} />
+            </span>
             <span className="side-sub">Back office</span>
           </div>
           {wide && <ThemeToggle />}

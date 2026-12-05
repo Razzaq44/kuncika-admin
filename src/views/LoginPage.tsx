@@ -4,6 +4,7 @@ import { asApiError } from '../api/errors'
 import { useAuth } from '../auth/AuthContext'
 import { copyright, product } from '../brand'
 import { Button } from '../components/Button'
+import { BrandLogo } from '../components/BrandLogo'
 import { TextField } from '../components/TextField'
 import { usePage } from '../lib/usePage'
 
@@ -43,7 +44,9 @@ export function LoginPage() {
     <div className="login">
       <main className="login-grid">
         <section className="login-brand" aria-label={product.name}>
-          <p className="login-name">{product.name}</p>
+          <p className="login-name">
+            <BrandLogo name={product.name} />
+          </p>
           <p className="login-lead">{product.description}</p>
           <ul className="login-points">
             {product.points.map((point) => (

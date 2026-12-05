@@ -320,6 +320,27 @@
   font-weight: 600;
 }
 
+.brand-wordmark {
+  display: inline-flex;
+  align-items: baseline;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1;
+}
+
+.brand-key {
+  width: 0.31em;
+  height: 0.8em;
+  margin-inline: 0.03em;
+  position: relative;
+  top: 0.06em;
+  flex-shrink: 0;
+}
+
+.brand-key-head {
+  fill: var(--brand-text, #025BA6);
+}
+
 .side-sub {
   color: var(--side-muted);
   font-size: var(--text-badge);
