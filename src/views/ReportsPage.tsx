@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   getCommissionEntries,
@@ -10,10 +10,12 @@ import {
   getSummary,
   getTopCars,
   getUtilization,
+  listStatements,
 } from '../api/queries'
 import { useAuth } from '../auth/AuthContext'
 import { DateRangeFields } from '../components/DateRange'
 import { Pager } from '../components/Pager'
+import { StatementStatus } from '../components/StatementStatus'
 import { formatDate, formatDateTime, formatNumber, formatRupiah, monthRange, todayInJakarta } from '../lib/format'
 import { rentalTypeLabels } from '../lib/status'
 import { usePage } from '../lib/usePage'
@@ -582,19 +584,36 @@ function DriversReport({ from, to }: { from: string; to: string }) {
   )
 }
 
+type SettlementEntryExtra = {
+  statement_id?: string | null
+  statement_status?: string | null
+  paid_at?: string | null
+  payment_reference?: string | null
+}
+
 function SettlementReport({ from, to }: { from: string; to: string }) {
   const [params, setParams] = useSearchParams()
+  const [expandedId, setExpandedId] = useState<string | null>(null)
   const page = Math.max(1, Number(params.get('page')) || 1)
   const { state, reload } = useResource(
     async (signal) => {
-      const [summary, entries] = await Promise.all([getCommissionSummary(from, to, signal), getCommissionEntries(from, to, page, 50, signal)])
-      return { summary: summary.data, entries }
+      const [summary, entries, statements] = await Promise.all([
+        getCommissionSummary(from, to, signal),
+        getCommissionEntries(from, to, page, 50, signal),
+        listStatements({ page: 1, per_page: 50 }, signal).catch(() => ({
+          data: [],
+          meta: { page: 1, per_page: 50, total: 0, total_pages: 1 },
+        })),
+      ])
+      return { summary: summary.data, entries, statements: statements.data }
     },
     [from, to, page],
   )
   if (state.status === 'loading') return <Loading label="Loading the settlement report" />
   if (state.status === 'error') return <Failed message={state.error.message} reload={reload} />
-  const { summary, entries } = state.data
+  const { summary, entries, statements } = state.data
+  const paidStatements = statements.filter((item) => item.status === 'paid')
+  const totalPaidToPartner = paidStatements.reduce((sum, item) => sum + item.operator_amount, 0)
 
   return (
     <div className="stack">
@@ -615,8 +634,101 @@ function SettlementReport({ from, to }: { from: string; to: string }) {
           <span className="tile-number">{formatRupiah(summary.commission_amount)}</span>
           <span className="tile-label">platform commission</span>
         </div>
+        <div className="tile">
+          <span className="tile-number">{formatRupiah(totalPaidToPartner)}</span>
+          <span className="tile-label">settled to partner ({paidStatements.length} paid)</span>
+        </div>
       </section>
 
+      {statements.length > 0 && (
+        <div className="stack">
+          <h2>Settlement payouts</h2>
+          <div className="list-head">
+            <p className="muted">
+              {formatNumber(statements.length)} {statements.length === 1 ? 'statement' : 'statements'}
+            </p>
+            <button
+              type="button"
+              className="btn"
+              onClick={() =>
+                downloadCsv(
+                  `settlement-payouts-${from}-to-${to}.csv`,
+                  ['Statement', 'Period start', 'Period end', 'Status', 'Entries', 'Payments (Rp)', 'MDR (Rp)', 'Commission (Rp)', 'Paid to partner (Rp)', 'Paid at', 'Reference'],
+                  statements.map((item) => [
+                    item.number,
+                    item.period_start,
+                    item.period_end,
+                    item.overdue ? 'overdue' : item.status,
+                    item.entries,
+                    item.base_amount,
+                    item.mdr_amount,
+                    item.commission_amount,
+                    item.operator_amount,
+                    item.paid_at ?? '',
+                    item.payment_reference ?? '',
+                  ]),
+                )
+              }
+            >
+              Export payouts CSV
+            </button>
+          </div>
+          <div className="table-wrap table-sticky" role="region" aria-label="Settlement payouts" tabIndex={0}>
+            <table className="table">
+              <caption className="visually-hidden">Settlement payouts from Kuncika to partner</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Statement</th>
+                  <th scope="col">Period</th>
+                  <th scope="col">Status</th>
+                  <th scope="col" className="num">Payments</th>
+                  <th scope="col" className="num">MDR</th>
+                  <th scope="col" className="num">Commission</th>
+                  <th scope="col" className="num">Paid to partner</th>
+                  <th scope="col">Settlement proof</th>
+                </tr>
+              </thead>
+              <tbody>
+                {statements.map((item) => (
+                  <tr key={item.id}>
+                    <th scope="row" className="mono nowrap">
+                      <Link to={`/commission/${item.id}`}>{item.number}</Link>
+                      <span className="sub">
+                        {formatNumber(item.entries)} {item.entries === 1 ? 'entry' : 'entries'}
+                      </span>
+                    </th>
+                    <td className="nowrap">
+                      {formatDate(item.period_start)}
+                      <span className="sub">to {formatDate(item.period_end)}</span>
+                    </td>
+                    <td className="nowrap">
+                      <StatementStatus statement={item} />
+                    </td>
+                    <td className="num">{formatRupiah(item.base_amount)}</td>
+                    <td className="num">{formatRupiah(item.mdr_amount)}</td>
+                    <td className="num">{formatRupiah(item.commission_amount)}</td>
+                    <td className="num">
+                      <strong>{formatRupiah(item.operator_amount)}</strong>
+                    </td>
+                    <td className="nowrap">
+                      {item.paid_at ? (
+                        <>
+                          {formatDateTime(item.paid_at)}
+                          {item.payment_reference && <span className="sub mono">{item.payment_reference}</span>}
+                        </>
+                      ) : (
+                        <span className="muted">Due {formatDate(item.due_date)}</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      <h2>Settlement ledger</h2>
       <div className="list-head">
         <p className="muted" aria-live="polite">
           {formatNumber(entries.meta.total)} {entries.meta.total === 1 ? 'entry' : 'entries'}
@@ -628,17 +740,25 @@ function SettlementReport({ from, to }: { from: string; to: string }) {
             onClick={() =>
               downloadCsv(
                 `settlement-${from}-to-${to}.csv`,
-                ['Booking', 'Kind', 'Base (Rp)', 'MDR (Rp)', 'Commission (Rp)', 'Operator (Rp)', 'Statement', 'Recorded'],
-                entries.data.map((entry) => [
-                  entry.booking_code,
-                  entry.kind,
-                  entry.base_amount,
-                  entry.mdr_amount,
-                  entry.commission_amount,
-                  entry.operator_amount,
-                  entry.statement ?? 'Unbilled',
-                  entry.created_at,
-                ]),
+                ['Booking', 'Kind', 'Base (Rp)', 'MDR (Rp)', 'Rate (%)', 'Flat fee (Rp)', 'Commission (Rp)', 'Operator (Rp)', 'Statement', 'Statement status', 'Paid at', 'Payment reference', 'Recorded'],
+                entries.data.map((entry) => {
+                  const extra = entry as typeof entry & SettlementEntryExtra
+                  return [
+                    entry.booking_code,
+                    entry.kind,
+                    entry.base_amount,
+                    entry.mdr_amount,
+                    (entry.rate_bps / 100).toFixed(2),
+                    entry.flat_fee,
+                    entry.commission_amount,
+                    entry.operator_amount,
+                    entry.statement ?? 'Unbilled',
+                    extra.statement_status ?? 'unbilled',
+                    extra.paid_at ?? '',
+                    extra.payment_reference ?? '',
+                    entry.created_at,
+                  ]
+                }),
               )
             }
           >
@@ -666,23 +786,97 @@ function SettlementReport({ from, to }: { from: string; to: string }) {
                   <th scope="col" className="num">Operator</th>
                   <th scope="col">Statement</th>
                   <th scope="col">Recorded</th>
+                  <th scope="col">Detail</th>
                 </tr>
               </thead>
               <tbody>
-                {entries.data.map((entry) => (
-                  <tr key={entry.id}>
-                    <th scope="row" className="mono nowrap">
-                      <Link to={`/bookings/${entry.booking_id}`}>{entry.booking_code}</Link>
-                    </th>
-                    <td className="nowrap">{entry.kind}</td>
-                    <td className="num">{formatRupiah(entry.base_amount)}</td>
-                    <td className="num">{formatRupiah(entry.mdr_amount)}</td>
-                    <td className="num">{formatRupiah(entry.commission_amount)}</td>
-                    <td className="num">{formatRupiah(entry.operator_amount)}</td>
-                    <td className="mono nowrap">{entry.statement ?? 'Unbilled'}</td>
-                    <td className="nowrap">{formatDateTime(entry.created_at)}</td>
-                  </tr>
-                ))}
+                {entries.data.map((entry) => {
+                  const extra = entry as typeof entry & SettlementEntryExtra
+                  const open = expandedId === entry.id
+                  const ratePct = (entry.rate_bps / 100).toFixed(2)
+                  return (
+                    <Fragment key={entry.id}>
+                      <tr>
+                        <th scope="row" className="mono nowrap">
+                          <Link to={`/bookings/${entry.booking_id}`}>{entry.booking_code}</Link>
+                        </th>
+                        <td className="nowrap">{entry.kind}</td>
+                        <td className="num">{formatRupiah(entry.base_amount)}</td>
+                        <td className="num">{formatRupiah(entry.mdr_amount)}</td>
+                        <td className="num">
+                          {formatRupiah(entry.commission_amount)}
+                          <span className="sub">
+                            {ratePct}%{entry.flat_fee > 0 ? ` + ${formatRupiah(entry.flat_fee)}` : ''}
+                          </span>
+                        </td>
+                        <td className="num">
+                          <strong>{formatRupiah(entry.operator_amount)}</strong>
+                        </td>
+                        <td className="nowrap">
+                          {entry.statement ? (
+                            <>
+                              {extra.statement_id ? (
+                                <Link className="mono" to={`/commission/${extra.statement_id}`}>
+                                  {entry.statement}
+                                </Link>
+                              ) : (
+                                <span className="mono">{entry.statement}</span>
+                              )}
+                              {extra.statement_status === 'paid' && extra.paid_at && (
+                                <span className="sub">Paid {formatDate(extra.paid_at)}</span>
+                              )}
+                              {extra.statement_status === 'issued' && <span className="sub">Waiting for payment</span>}
+                              {extra.statement_status === 'void' && <span className="sub">Void</span>}
+                            </>
+                          ) : (
+                            'Unbilled'
+                          )}
+                        </td>
+                        <td className="nowrap">{formatDateTime(entry.created_at)}</td>
+                        <td className="nowrap">
+                          <button
+                            type="button"
+                            className="btn btn-plain"
+                            aria-expanded={open}
+                            aria-label={`Detail for ${entry.booking_code}`}
+                            onClick={() => setExpandedId(open ? null : entry.id)}
+                          >
+                            {open ? 'Hide' : 'Detail'}
+                          </button>
+                        </td>
+                      </tr>
+                      {open && (
+                        <tr className="row-detail">
+                          <td colSpan={9}>
+                            <div className="row-detail-grid">
+                              <div>
+                                <span className="muted">Payout formula: </span>
+                                Base {formatRupiah(entry.base_amount)} − MDR {formatRupiah(entry.mdr_amount)} − Commission ({ratePct}%
+                                {entry.flat_fee > 0 ? ` + ${formatRupiah(entry.flat_fee)}` : ''}) {formatRupiah(entry.commission_amount)} ={' '}
+                                <strong>Partner net {formatRupiah(entry.operator_amount)}</strong>
+                              </div>
+                              <div>
+                                <span className="muted">Settlement status: </span>
+                                {extra.statement_status === 'paid' && extra.paid_at ? (
+                                  <>
+                                    Settled via <strong>{entry.statement}</strong> on {formatDateTime(extra.paid_at)}
+                                    {extra.payment_reference ? ` (Ref: ${extra.payment_reference})` : ''}
+                                  </>
+                                ) : entry.statement ? (
+                                  <>
+                                    Included in <strong>{entry.statement}</strong> ({extra.statement_status ?? 'issued'})
+                                  </>
+                                ) : (
+                                  'Not yet billed into a settlement statement'
+                                )}
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  )
+                })}
               </tbody>
             </table>
           </div>

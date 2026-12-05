@@ -77,7 +77,37 @@ const commissionEntries = {
       rate_bps: 1000,
       flat_fee: 0,
       created_at: '2026-12-01T04:00:00Z',
-      statement: null,
+      statement: 'ST-202612-0001',
+      statement_id: 's1',
+      statement_status: 'paid',
+      paid_at: '2026-12-03T05:00:00Z',
+      payment_reference: 'BCA-TRF-9988',
+    },
+  ],
+  meta: { page: 1, per_page: 50, total: 1, total_pages: 1 },
+}
+const commissionStatements = {
+  data: [
+    {
+      id: 's1',
+      number: 'ST-202612-0001',
+      status: 'paid',
+      period_start: '2026-12-01',
+      period_end: '2026-12-02',
+      base_amount: 1500000,
+      commission_amount: 150000,
+      mdr_amount: 15000,
+      operator_amount: 1335000,
+      accrued_commission: 150000,
+      reversed_commission: 0,
+      entries: 1,
+      issued_at: '2026-12-02T01:00:00Z',
+      due_date: '2026-12-09',
+      overdue: false,
+      paid_at: '2026-12-03T05:00:00Z',
+      payment_reference: 'BCA-TRF-9988',
+      voided_at: null,
+      void_reason: null,
     },
   ],
   meta: { page: 1, per_page: 50, total: 1, total_pages: 1 },
@@ -96,6 +126,7 @@ describe('reports', () => {
         'GET /reports/operations': json(200, { data: operations }),
         'GET /commission/summary': json(200, { data: commissionSummary }),
         'GET /commission/entries': json(200, commissionEntries),
+        'GET /commission/statements': json(200, commissionStatements),
       },
       reportPermissions,
     )
@@ -123,8 +154,12 @@ describe('reports', () => {
 
     await userEvent.click(screen.getByRole('link', { name: 'Settlement' }))
     expect(await screen.findByRole('heading', { name: 'Settlement report' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Settlement payouts' })).toBeInTheDocument()
+    expect(screen.getByText('BCA-TRF-9988')).toBeInTheDocument()
     expect(await screen.findByText('RC-20261201-AAAAAA')).toBeInTheDocument()
     expect(screen.getAllByText('Rp 1.335.000').length).toBeGreaterThan(0)
+    await userEvent.click(screen.getByRole('button', { name: 'Detail for RC-20261201-AAAAAA' }))
+    expect(await screen.findByText(/Partner net Rp\s?1\.335\.000/)).toBeInTheDocument()
   })
 
   it('hides the Settlement link when commission.read is missing', async () => {
