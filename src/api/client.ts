@@ -4,6 +4,8 @@ import type { paths } from './schema'
 import { clearTokens, getAccessToken, getRefreshToken, setTokens } from './session'
 
 const apiPath = '/api/v1'
+const apiOrigin = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/+$/, '') || globalThis.location.origin
+const apiBase = `${apiOrigin}${apiPath}`
 const unrefreshable = ['/auth/login', '/auth/refresh', '/auth/logout']
 
 let refreshing: Promise<boolean> | null = null
@@ -12,7 +14,7 @@ async function refreshOnce(): Promise<boolean> {
   const used = getRefreshToken()
   if (!used) return false
   try {
-    const response = await globalThis.fetch(`${apiPath}/auth/refresh`, {
+    const response = await globalThis.fetch(`${apiBase}/auth/refresh`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ refresh_token: used }),
@@ -56,7 +58,7 @@ const middleware: Middleware = {
   },
 }
 
-export const api = createClient<paths>({ baseUrl: `${globalThis.location.origin}${apiPath}`, fetch: (request) => globalThis.fetch(request) })
+export const api = createClient<paths>({ baseUrl: apiBase, fetch: (request) => globalThis.fetch(request) })
 api.use(middleware)
 
 type Result<T> = { data?: T; error?: unknown; response: Response }
