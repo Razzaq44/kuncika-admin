@@ -20,7 +20,7 @@ Staff-facing back office and management dashboard for the Kuncika car-rental pla
 | **Promotions** | `promotion.manage`, `voucher.manage` | Automatic discounts, flash sales, voucher codes, car/category scoping, and `16:5` storefront promo banners with live preview |
 | **Commission** | `commission.read`, `commission.bill` | Unbilled preview, monthly commission tiles, and statement lifecycle (`issued`, `paid` with reference, `void`) |
 | **Reports** | `report.revenue.read`, `report.fleet.read`, `commission.read` | **Sales**, **Daily/Weekly/Monthly**, **Cars utilization**, **Drivers & Deposits**, and **Settlement** (partner payouts + per-booking expandable detail), all with sticky headers, hidden scrollbars, and **CSV export** |
-| **Settings** | `settings.manage` | Dynamic settings form (General, Booking, Refunds, Commission & MDR rates, Email), **Appearance** (5-color palette editor with live storefront preview & WCAG contrast checks), and **Permissions** (role matrix + audit log) |
+| **Settings** | `settings.manage`, `appearance.manage`, `permission.manage` | Dynamic settings form (General, Booking, Refunds, Commission & MDR rates, Email), **Appearance** (5-color palette editor with live storefront preview & WCAG contrast checks), **Permissions** (role matrix + audit log), and **Staff** (list & create `admin` / `management` / `superadmin` accounts) |
 
 ---
 
@@ -37,11 +37,16 @@ npm install
 npm run dev        # http://localhost:5174 (proxies /api to API_URL)
 ```
 
-Create a staff account from the `go-rent/api` directory if you do not have one yet:
+Create a staff account from the `go-rent/api` directory if you do not have one yet (or via **Settings -> Staff** as a `superadmin`):
 
 ```bash
 go run ./cmd/createuser -email admin@example.com -name "Admin" -role admin
 ```
+
+### Deployment (Vercel)
+
+- Configured as a Vite SPA via [`vercel.json`](vercel.json).
+- Set `VITE_API_URL` (e.g. `https://kuncika-api.vercel.app`, without `/api/v1` or trailing slash) in Vercel Environment Variables, and add the admin origin to `CORS_ALLOWED_ORIGINS` on the API.
 
 ### Scripts
 
