@@ -292,3 +292,5 @@ export const getMemberDocument = (id: string, kind: MemberDocumentKind, signal?:
   unwrap(api.GET('/admin/members/{id}/documents/{kind}', { params: { path: { id, kind } }, parseAs: 'blob', signal }))
 
 export const decideMember = (id: string, body: Schemas['MembershipDecisionRequest']) => unwrap(api.POST('/admin/members/{id}/status', { params: { path: { id } }, body }))
+export const listStaff = (signal?: AbortSignal) => unwrap(api.GET('/admin/staff', { signal }))
+export const createStaff = (body: Schemas['CreateStaffRequest']) => unwrap(api.POST('/admin/staff', { body }))

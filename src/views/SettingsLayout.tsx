@@ -10,6 +10,7 @@ export const settingsSections = [
   { to: 'commission', label: 'Commission', about: 'Platform commission and the MDR of each payment method', permission: 'settings.manage' },
   { to: 'appearance', label: 'Appearance', about: 'Colors of the storefront and this back office', permission: 'appearance.manage' },
   { to: 'permissions', label: 'Permissions', about: 'What each role may do', permission: 'permission.manage' },
+  { to: 'staff', label: 'Staff', about: 'Create and list staff accounts', permission: 'permission.manage' },
 ]
 
 function allowedSections(permissions: string[]) {
