@@ -73,6 +73,7 @@
 .field {
   display: grid;
   gap: var(--space-1);
+  min-width: 0;
 }
 
 .field label {
@@ -81,6 +82,8 @@
 
 .input {
   min-height: var(--control-height);
+  min-width: 0;
+  max-width: 100%;
   padding: var(--space-2) var(--space-4);
   background: var(--surface);
   color: var(--text);
@@ -1329,6 +1332,8 @@
 
 .date-wrap {
   position: relative;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .date-wrap .input::-webkit-calendar-picker-indicator {
@@ -1339,6 +1344,8 @@
   width: 100%;
   padding-right: calc(var(--space-4) + 24px + var(--space-2));
   cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 .date-icon {
