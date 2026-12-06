@@ -35,6 +35,7 @@ const SettlementReportPage = lazy(() => import('./views/ReportsPage').then((m) =
 const SettingsPage = lazy(() => import('./views/SettingsPage').then((m) => ({ default: m.SettingsPage })))
 const SettingsLayout = lazy(() => import('./views/SettingsLayout').then((m) => ({ default: m.SettingsLayout })))
 const SettingsIndex = lazy(() => import('./views/SettingsLayout').then((m) => ({ default: m.SettingsIndex })))
+const StaffPage = lazy(() => import('./views/StaffPage').then((m) => ({ default: m.StaffPage })))
 const StatementPage = lazy(() => import('./views/StatementPage').then((m) => ({ default: m.StatementPage })))
 const StatementsPage = lazy(() => import('./views/StatementsPage').then((m) => ({ default: m.StatementsPage })))
 const WorkPage = lazy(() => import('./views/WorkPage').then((m) => ({ default: m.WorkPage })))
@@ -116,6 +117,7 @@ export function App() {
               </Route>
               <Route element={<RequirePermission permission="permission.manage" />}>
                 <Route path="permissions" element={<PermissionsPage />} />
+                <Route path="staff" element={<StaffPage />} />
               </Route>
             </Route>
             <Route path="appearance" element={<Navigate to="/settings/appearance" replace />} />
