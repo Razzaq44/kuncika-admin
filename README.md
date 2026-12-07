@@ -1,10 +1,10 @@
-# Kuncika Back Office (`go-rent-admin`)
+# Kuncika Back Office (`kuncika-admin`)
 
 Staff-facing back office and management dashboard for the Kuncika car-rental platform. Built with **React 19**, **TypeScript**, **Vite**, and plain CSS — designed around the **Corporate Functional** design system in [`DESIGN.md`](DESIGN.md).
 
 > **Related repositories**
-> - **Backend API:** [`go-rent`](https://github.com/Razzaq44/go-rent) (Go + Gin + PostgreSQL)
-> - **Customer Storefront:** [`go-rent-web`](https://github.com/Razzaq44/go-rent-web) (Next.js + TypeScript)
+> - **Backend API:** [`kuncika-api`](https://github.com/Razzaq44/kuncika-api) (Go + Gin + PostgreSQL)
+> - **Customer Storefront:** [`kuncika`](https://github.com/Razzaq44/kuncika) (Next.js + TypeScript)
 
 ---
 
@@ -28,7 +28,7 @@ Staff-facing back office and management dashboard for the Kuncika car-rental pla
 
 ### Prerequisites
 - **Node.js 22+**
-- Running [`go-rent`](https://github.com/Razzaq44/go-rent) API on `http://localhost:8080`
+- Running [`kuncika-api`](https://github.com/Razzaq44/kuncika-api) on `http://localhost:8080`
 
 ### Run locally
 
