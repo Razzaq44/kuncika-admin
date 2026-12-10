@@ -294,3 +294,8 @@ export const getMemberDocument = (id: string, kind: MemberDocumentKind, signal?:
 export const decideMember = (id: string, body: Schemas['MembershipDecisionRequest']) => unwrap(api.POST('/admin/members/{id}/status', { params: { path: { id } }, body }))
 export const listStaff = (signal?: AbortSignal) => unwrap(api.GET('/admin/staff', { signal }))
 export const createStaff = (body: Schemas['CreateStaffRequest']) => unwrap(api.POST('/admin/staff', { body }))
+export const trackUIActivity = (body: Schemas['UIActivityRequest']) => api.POST('/admin/activity', { body })
+export const listAPILogs = (query: { status?: '4xx' | '5xx'; page?: number; per_page?: number }, signal?: AbortSignal) =>
+  unwrap(api.GET('/admin/api-logs', { params: { query }, signal }))
+export const listActivityLogs = (query: { kind?: 'mutation' | 'ui'; page?: number; per_page?: number }, signal?: AbortSignal) =>
+  unwrap(api.GET('/admin/activity-logs', { params: { query }, signal }))
