@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useState, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { listMembers } from '../api/queries'
+import { listMembers, trackUIActivity } from '../api/queries'
 import { useAuth } from '../auth/AuthContext'
 import { ThemeToggle } from './ThemeToggle'
 import { BrandLogo } from './BrandLogo'
@@ -59,6 +59,24 @@ export function Shell() {
   const canMembers = Boolean(profile?.permissions.includes('member.read'))
 
   useEffect(() => setOpen(false), [pathname])
+  useEffect(() => {
+    if (!profile) return
+    trackUIActivity({ action: 'navigate', target_type: 'page', target_id: pathname, path: pathname }).catch(() => {})
+    const onClick = (event: MouseEvent) => {
+      const target = (event.target as HTMLElement | null)?.closest('[data-track]') as HTMLElement | null
+      if (!target) return
+      const label = (target.getAttribute('data-track') || target.getAttribute('aria-label') || target.textContent || '').trim().slice(0, 80)
+      if (!label) return
+      trackUIActivity({
+        action: 'click',
+        target_type: target.tagName.toLowerCase(),
+        target_id: label,
+        path: pathname,
+      }).catch(() => {})
+    }
+    document.addEventListener('click', onClick, true)
+    return () => document.removeEventListener('click', onClick, true)
+  }, [pathname, profile])
   useEffect(() => {
     if (!canMembers) {
       setNewMembers(0)
