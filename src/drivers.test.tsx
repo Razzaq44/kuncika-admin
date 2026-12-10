@@ -117,7 +117,7 @@ describe('adding and editing a driver', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Add driver' }))
     expect(await screen.findByText("Enter the driver's name.")).toBeInTheDocument()
     await waitFor(() => expect(screen.getByLabelText('Full name')).toHaveFocus())
-    expect(calls.some((call) => call.method === 'POST' && call.path.startsWith('/admin'))).toBe(false)
+    expect(calls.some((call) => call.method === 'POST' && call.path.startsWith('/admin') && call.path !== '/admin/activity')).toBe(false)
   })
 
   it('asks for the KTP number, with 16 digits', async () => {

@@ -590,7 +590,7 @@ describe('vouchers and flash sales', () => {
     await userEvent.type(screen.getByLabelText('Discount (%)'), '10')
     await userEvent.click(screen.getByRole('button', { name: 'Create voucher' }))
     expect(await screen.findByText(/Enter\ the\ voucher\ code\./)).toBeInTheDocument()
-    expect(calls.some((call) => call.method === 'POST' && call.path.startsWith('/admin'))).toBe(false)
+    expect(calls.some((call) => call.method === 'POST' && call.path.startsWith('/admin') && call.path !== '/admin/activity')).toBe(false)
   })
 
   it('makes the end time and the quota required once the promotion is a flash sale', async () => {

@@ -11,6 +11,7 @@ export const settingsSections = [
   { to: 'appearance', label: 'Appearance', about: 'Colors of the storefront and this back office', permission: 'appearance.manage' },
   { to: 'permissions', label: 'Permissions', about: 'What each role may do', permission: 'permission.manage' },
   { to: 'staff', label: 'Staff', about: 'Create and list staff accounts', permission: 'permission.manage' },
+  { to: 'logs', label: 'Logs', about: 'API errors (3 days) and staff activity', permission: 'permission.manage' },
 ]
 
 function allowedSections(permissions: string[]) {

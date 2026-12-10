@@ -2905,6 +2905,131 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record admin UI navigation or click activity */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UIActivityRequest"];
+                };
+            };
+            responses: {
+                /** @description Recorded */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/api-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recent failed API request logs (3-day retention) */
+        get: {
+            parameters: {
+                query?: {
+                    status?: "4xx" | "5xx";
+                    page?: number;
+                    per_page?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description API logs */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["APILogListResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/activity-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Staff activity and mutation diff logs (30-day retention) */
+        get: {
+            parameters: {
+                query?: {
+                    kind?: "mutation" | "ui";
+                    page?: number;
+                    per_page?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Activity logs */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ActivityLogListResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/promotions": {
         parameters: {
             query?: never;
@@ -3580,6 +3705,96 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["RentalTypeResponse"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/sales-details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sales details */
+        get: {
+            parameters: {
+                query: {
+                    from: components["parameters"]["From"];
+                    /** @description Exclusive. */
+                    to: components["parameters"]["To"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Sales details */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: Record<string, never>;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fleet and booking operations */
+        get: {
+            parameters: {
+                query: {
+                    from: components["parameters"]["From"];
+                    /** @description Exclusive. */
+                    to: components["parameters"]["To"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Operations report */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: Record<string, never>;
+                        };
                     };
                 };
                 400: components["responses"]["BadRequest"];
@@ -4674,6 +4889,55 @@ export interface components {
             full_name: string;
             /** @enum {string} */
             role: "admin" | "management" | "superadmin";
+        };
+        UIActivityRequest: {
+            action: string;
+            target_type?: string;
+            target_id?: string;
+            path?: string;
+            detail?: {
+                [key: string]: unknown;
+            };
+        };
+        APILog: {
+            /** Format: int64 */
+            id: number;
+            request_id: string;
+            method: string;
+            path: string;
+            status: number;
+            /** Format: int64 */
+            user_id?: number | null;
+            ip: string;
+            error_code: string;
+            error_message: string;
+            duration_ms: number;
+            /** Format: date-time */
+            created_at: string;
+        };
+        APILogListResponse: {
+            data: components["schemas"]["APILog"][];
+            meta: components["schemas"]["Meta"];
+        };
+        ActivityLog: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            actor_id?: number | null;
+            actor_email: string;
+            actor_role: string;
+            action: string;
+            target_type: string;
+            target_id: string;
+            before_data?: unknown;
+            after_data?: unknown;
+            path: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ActivityLogListResponse: {
+            data: components["schemas"]["ActivityLog"][];
+            meta: components["schemas"]["Meta"];
         };
         TokenPairResponse: {
             data: components["schemas"]["TokenPair"];
