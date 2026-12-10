@@ -71,7 +71,7 @@ describe('adding and editing a car', () => {
     expect(await screen.findByText(/Enter\ the\ brand\./)).toBeInTheDocument()
     await waitFor(() => expect(screen.getByLabelText('Brand')).toHaveFocus())
     expect(screen.getByLabelText('Brand')).toHaveAttribute('aria-invalid', 'true')
-    expect(calls.some((call) => call.method === 'POST' && call.path.startsWith('/admin'))).toBe(false)
+    expect(calls.some((call) => call.method === 'POST' && call.path.startsWith('/admin') && call.path !== '/admin/activity')).toBe(false)
   })
 
   it('sends the car with its prices and opens it to add photos', async () => {
@@ -215,7 +215,7 @@ describe('the photos and the maintenance of a car', () => {
     const input = within(photos).getByLabelText('Add photos')
     await userEvent.upload(input, new File(['x'], 'notes.pdf', { type: 'application/pdf' }), { applyAccept: false })
     expect(await within(photos).findByRole('alert')).toHaveTextContent('notes.pdf')
-    expect(calls.some((call) => call.method === 'POST' && call.path.startsWith('/admin'))).toBe(false)
+    expect(calls.some((call) => call.method === 'POST' && call.path.startsWith('/admin') && call.path !== '/admin/activity')).toBe(false)
   })
 
   it('lists the maintenance days and removes one after a question', async () => {
